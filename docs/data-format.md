@@ -86,7 +86,7 @@ Path: `data/pages/<volume>/<chapter>/<pageIndex>.json`
   },
   "gridStep": 1,
   "readingDirection": "rtl",
-  "detectorVersion": "xycut-1.3",
+  "detectorVersion": "xycut-1.4",
   "detectedAt": "2026-05-12T09:59:00.000Z",
   "detectSource": "auto",
   "editCount": 7,
@@ -128,7 +128,7 @@ Path: `data/pages/<volume>/<chapter>/<pageIndex>.json`
 | `panelOffsets` | `Record<panelId, Record<Lang, AlignOffset>>` | Panel-level alignment. |
 | `gridStep` | number | Percent, clamped to `0.1..10`, default `1`. |
 | `readingDirection` | `rtl \| ltr \| ttb \| horizontal-rl \| horizontal-lr \| vertical-rl \| vertical-lr` | Invalid values become `rtl`; older files that stored the removed `continuous-vertical` value are read as `rtl`. |
-| `detectorVersion` | string | e.g. `xycut-1.3`, `layout:<id>`, `plugin:<name>`. |
+| `detectorVersion` | string | e.g. `xycut-1.4`, `layout:<id>`, `plugin:<name>`. |
 | `detectedAt` | ISO string | Last detection time. |
 | `detectSource` | `auto \| template \| plugin \| manual` | Which path produced the panels. |
 | `editCount` | number | Incremented on every write. Not an audit log. |

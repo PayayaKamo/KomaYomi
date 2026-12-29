@@ -66,8 +66,7 @@ export const en = {
   'app.saveUnsaved': 'Unsaved changes',
   'app.savePending': 'Pending save',
   'app.saveSaved': 'Saved',
-  'app.leaveUnsaved':
-    'This page has unsaved changes. Save them before switching pages? Cancel stays here; use × to discard.',
+  'app.leaveUnsaved': 'Save changes to this page before continuing? Cancel to stay here or use × to discard changes.',
   'app.readingOrderTitle': 'Reading order (affects panel numbering and compare sorting)',
   'app.themeTitle': 'UI theme (system / light / dark)',
   'app.themeAria': 'UI theme',
@@ -140,6 +139,8 @@ export const en = {
   'app.notesButton': 'Notes',
   'app.libraryError': 'Failed to load library: {error}',
   'app.loadingPage': 'Loading page {page}…',
+  'app.loadingTool': 'Loading…',
+  'app.toolFailed': 'Could not load this tool. Check the connection to KomaYomi and try again.',
   'app.noContent': 'Nothing to display',
   'app.noImages':
     'This page has no images in any language, so it cannot be edited. Add assets under the raw directory.',
@@ -438,6 +439,7 @@ export const en = {
   'notes.groupByChapter': 'Group by chapter',
   'notes.groupByTag': 'Group by tag',
   'notes.groupBySource': 'Group by source',
+  'notes.groupBy': 'Group results by',
   'notes.groupByPage': 'Group by page',
   'notes.groupByPanel': 'Group by panel',
   'notes.groupByDate': 'Group by date',
@@ -448,8 +450,16 @@ export const en = {
   'notes.libraryEmpty': 'No notes yet. Notes you write will show up here.',
   'notes.searching': 'Searching…',
   'notes.searchResult': '{count} notes across {pages} pages',
-  'notes.searchIdle': 'Type a keyword to start searching',
   'notes.clearFilters': 'Clear filters',
+  'notes.vocabularyOnly': 'Vocabulary only',
+  'notes.exportVocabulary': 'Export vocabulary CSV',
+  'notes.exportVocabularyHint':
+    'Download all matching vocabulary notes. The first line is the term and the remaining lines are the definition.',
+  'notes.exporting': 'Exporting…',
+  'notes.noVocabulary': 'No vocabulary matches. Clear the filters or add a Vocabulary note on this page.',
+  'notes.savedOnly': 'Search and export include saved notes only. This page has unsaved changes.',
+  'notes.truncated': 'Showing the first {count} results. The CSV includes all matching vocabulary.',
+  'notes.skippedPages': 'Skipped {count} unreadable pages',
   'notes.untagged': 'Untagged',
   'notes.noSource': 'No source',
   'notes.jumpTitle': 'Jump to this page and its panel',
@@ -1049,9 +1059,11 @@ export const en = {
   'outbox.syncing': 'Syncing…',
   'outbox.retryTitle': 'Offline edits are kept on this device. Click to retry now.',
   'outbox.replayFailed': '{count} change(s) could not reach the server yet. ({detail})',
+  'outbox.blocked':
+    'There are {count} unsynced changes. Check your connection and retry from the top bar before continuing.',
 
   /* ---- installed app (offline / update) ---- */
-  'pwa.offline': 'Offline — cached pages and annotations still open',
+  'pwa.offline': 'Offline. The library and annotations require a connection to the KomaYomi server.',
   'pwa.updateReady': 'A new version is ready.',
   'pwa.reload': 'Reload',
 
@@ -1290,12 +1302,8 @@ export const en = {
   'project.title': 'Project file',
   'project.subtitle':
     '.mnproj = zip + plain-text JSON; carries images, annotations, templates and language settings together',
-  'project.dirtyBanner':
-    'This page has unsaved changes. Exports will not include them and an import may overwrite them. Save from the top bar first.',
-  'project.dirtyConfirm':
-    'This page has unsaved changes (the top bar shows the unsaved state).\n\nSave first before you {action}; otherwise these edits are not written to the project file and an import may overwrite them.\n\nContinue anyway?',
-  'project.exportAction': 'export the project',
-  'project.importAction': 'import the project',
+  'project.dirtyBanner': 'This page has unsaved changes. In confirm mode, copies include only saved edits.',
+  'project.dirtyConfirm': 'The copy will omit unsaved changes to this page. Export the saved version?',
   'project.saveSection': 'Save as a project',
   'project.referenceMode': 'Reference mode (paths and hashes only; small)',
   'project.packagedMode': 'Packaged mode (images inlined; self-contained)',

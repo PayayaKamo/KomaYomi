@@ -157,6 +157,7 @@ LANG=ja_JP.UTF-8 node scripts/manga-cli.ts report
 | `ERR_EXCHANGE_PAGE_INDEX_REQUIRED`  | 400  | 単一ページに紐付けるには 0 始まりのページ番号が必要です  | `scope=page` なのに `pageIndex` なし | `pageIndex` を渡す。                             |
 | `ERR_EXPORT_TEMPLATE_SHAPE`         | 400  | エクスポートテンプレートは JSON オブジェクト（または data/templates/export.json の配列）である必要があります | JSON の形が違う | オブジェクト（または配列）にする。             |
 | `ERR_EXPORT_EMPTY`                  | 400  | 書き出せるページがありません（先にコマ分割かノートを追加してください） | 範囲内にコマもノートもない | コマやノートを足すか、ページ範囲を広げる。               |
+| `ERR_DEMO_PAGE_CONFLICT` | 409 | デモが既存の {name} を上書きする | ページか履歴の内容がデモと異なる | 別のライブラリでデモを開く。 |
 | `ERR_PROJECT_EMPTY`                 | 400  | プロジェクトファイルの内容を受信できませんでした         | `.mnproj` が空             | プロジェクトを再エクスポートする。                       |
 | `ERR_PROJECT_IMAGE_ENTRY`           | 400  | プロジェクトファイル内の画像項目に巻 / 話 / ファイル名がありません | manifest の破損    | プロジェクトを再エクスポートする。                       |
 | `ERR_PROJECT_NOT_LINKED`            | 409  | プロジェクトファイルを開いていません                     | `.mnproj` を開かずに保存した | 先に `.mnproj` を開く。以降の保存はそのファイルに書き戻される。 |

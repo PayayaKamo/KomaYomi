@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../server/errors.ts';
 import { createProjectBuffer, importProject } from '../../server/project.ts';
 import {
@@ -173,6 +173,26 @@ describe('project write-back', () => {
     expect(clearProjectLink(dataRoot)).toBe(true);
     expect(readProjectLink(dataRoot)).toBeNull();
     expect(fs.existsSync(target)).toBe(true);
+  });
+
+  it('discards a delayed save when another handler has replaced the link', () => {
+    const { root } = seedWithProjectFile();
+    const dataRoot = path.join(root, 'data');
+    const next = path.join(tempDir('writeback-next'), 'next.mnproj');
+    const copy = createProjectBuffer({ rootDir: root, storageMode: 'reference' }).buffer;
+    writeFile(next, copy);
+    const sync = createProjectSync({ rootDir: root, dataRoot });
+    vi.useFakeTimers();
+    try {
+      sync.markDirty();
+      linkProject(dataRoot, { path: next, storageMode: 'reference' });
+      expect(sync.status()).toMatchObject({ path: next, pending: false });
+      vi.runOnlyPendingTimers();
+      expect(fs.readFileSync(next)).toEqual(copy);
+      expect(fs.existsSync(`${next}.bak`)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('writes back every page the app is showing, not just the edited one', () => {

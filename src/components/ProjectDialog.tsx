@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Library } from '../types';
+import type { ProjectActions } from '../types';
 import { api } from '../api';
 import type { ProjectConflict, ProjectInspect, ProjectLinkStatus, ProjectMode } from '../api';
 import { formatBytes, formatNumber, t, useI18n } from '../i18n';
 
 type Props = {
   onClose: () => void;
-  onImported: (library: Library) => void;
+  project: ProjectActions;
+  readOnly: boolean;
+  onImported?: () => void;
   /** Whether the current page has unsaved edits (pending content in confirm mode). */
   dirty: boolean;
 };
@@ -39,7 +41,7 @@ const formatTime = (iso?: string): string => {
  * - Export: builds a separate copy in exports/ and downloads it; it never touches the
  *   opened project file.
  */
-export function ProjectDialog({ onClose, onImported, dirty }: Props) {
+export function ProjectDialog({ project, readOnly, onClose, onImported, dirty }: Props) {
   const { t } = useI18n();
   const [mode, setMode] = useState<ProjectMode>('reference');
   const [name, setName] = useState(`komayomi-${today()}`);
@@ -77,17 +79,12 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
     void refreshLink();
   }, []);
 
-  const confirmDirty = (action: string) => {
-    if (!dirty) return true;
-    return window.confirm(t('project.dirtyConfirm', { action }));
-  };
-
   const runExport = async () => {
-    if (!confirmDirty(t('project.exportAction'))) return;
     setBusy(true);
     setError(null);
     setExported(null);
     try {
+      if (!(await project.prepare('copy'))) return;
       const res = await api.exportProject({ mode, name: name.trim() || undefined, notes: notes.trim() || undefined });
       setExported({ file: res.file, url: res.url, size: res.size, images: res.manifest.images });
       const a = document.createElement('a');
@@ -142,10 +139,10 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
 
   const runImport = async () => {
     if (!pending) return;
-    if (!confirmDirty(t('project.importAction'))) return;
     setBusy(true);
     setError(null);
     try {
+      if (!(await project.prepare('switch'))) return;
       const relink = relinkDir.trim() || undefined;
       const res =
         pending.source === 'path'
@@ -163,7 +160,8 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
       });
       setPending(null);
       setLink(res.link ?? null);
-      onImported(res.library);
+      project.reload();
+      onImported?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -176,6 +174,10 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
     setError(null);
     setLinkMessage(null);
     try {
+      if (!(await project.prepare('save'))) {
+        setError(t('app.saveUnsaved'));
+        return;
+      }
       const res = await api.saveProjectFile();
       setLink(res.link);
       if (res.result) {
@@ -227,6 +229,7 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
           </button>
         </header>
         <div className="modal-body project-body">
+          {readOnly && <div className="banner info">{t('file.readOnlyDisabled')}</div>}
           {dirty && <div className="banner warn">{t('project.dirtyBanner')}</div>}
 
           <section className="project-section">
@@ -246,10 +249,15 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
                   {link.paused && link.lastError && <li>{t('project.linkError', { detail: link.lastError })}</li>}
                 </ul>
                 <div className="row-inline">
-                  <button type="button" className="btn primary" disabled={busy} onClick={() => void saveNow()}>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={readOnly || busy}
+                    onClick={() => void saveNow()}
+                  >
                     {busy ? t('project.linkSaving') : t('project.linkSaveNow')}
                   </button>
-                  <button type="button" className="btn" disabled={busy} onClick={() => void unlink()}>
+                  <button type="button" className="btn" disabled={readOnly || busy} onClick={() => void unlink()}>
                     {t('project.linkUnlink')}
                   </button>
                 </div>
@@ -260,61 +268,63 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
             )}
           </section>
 
-          <section className="project-section">
-            <h3>{t('project.saveSection')}</h3>
-            <p className="muted tiny">{t('project.exportCopyHint')}</p>
-            <div className="radio-row">
-              <label>
+          {!readOnly && (
+            <section className="project-section">
+              <h3>{t('project.saveSection')}</h3>
+              <p className="muted tiny">{t('project.exportCopyHint')}</p>
+              <div className="radio-row">
+                <label>
+                  <input
+                    type="radio"
+                    name="project-mode"
+                    checked={mode === 'reference'}
+                    onChange={() => setMode('reference')}
+                  />
+                  {t('project.referenceMode')}
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="project-mode"
+                    checked={mode === 'packaged'}
+                    onChange={() => setMode('packaged')}
+                  />
+                  {t('project.packagedMode')}
+                </label>
+              </div>
+              <label className="field">
+                <span>{t('project.nameLabel')}</span>
                 <input
-                  type="radio"
-                  name="project-mode"
-                  checked={mode === 'reference'}
-                  onChange={() => setMode('reference')}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('project.namePlaceholder')}
                 />
-                {t('project.referenceMode')}
               </label>
-              <label>
+              <label className="field">
+                <span>{t('project.notesLabel')}</span>
                 <input
-                  type="radio"
-                  name="project-mode"
-                  checked={mode === 'packaged'}
-                  onChange={() => setMode('packaged')}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t('project.notesPlaceholder')}
                 />
-                {t('project.packagedMode')}
               </label>
-            </div>
-            <label className="field">
-              <span>{t('project.nameLabel')}</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('project.namePlaceholder')}
-              />
-            </label>
-            <label className="field">
-              <span>{t('project.notesLabel')}</span>
-              <input
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('project.notesPlaceholder')}
-              />
-            </label>
-            <button type="button" className="btn primary" disabled={busy} onClick={() => void runExport()}>
-              {busy ? t('project.processing') : t('project.generateProject')}
-            </button>
-            {exported && (
-              <p className="muted tiny">
-                {t('project.generatedBefore')}
-                <a href={exported.url} download={exported.file}>
-                  {exported.file}
-                </a>
-                {t('project.generatedAfter', {
-                  size: formatBytes(exported.size),
-                  images: formatNumber(exported.images),
-                })}
-              </p>
-            )}
-          </section>
+              <button type="button" className="btn primary" disabled={busy} onClick={() => void runExport()}>
+                {busy ? t('project.processing') : t('project.generateProject')}
+              </button>
+              {exported && (
+                <p className="muted tiny">
+                  {t('project.generatedBefore')}
+                  <a href={exported.url} download={exported.file}>
+                    {exported.file}
+                  </a>
+                  {t('project.generatedAfter', {
+                    size: formatBytes(exported.size),
+                    images: formatNumber(exported.images),
+                  })}
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="project-section">
             <h3>{t('project.openSection')}</h3>
@@ -431,7 +441,12 @@ export function ProjectDialog({ onClose, onImported, dirty }: Props) {
                   <button type="button" className="btn" disabled={busy} onClick={() => setPending(null)}>
                     {t('common.cancel')}
                   </button>
-                  <button type="button" className="btn danger" disabled={busy} onClick={() => void runImport()}>
+                  <button
+                    type="button"
+                    className="btn danger"
+                    disabled={readOnly || busy}
+                    onClick={() => void runImport()}
+                  >
                     {busy ? t('project.importing') : t('project.confirmImport')}
                   </button>
                 </div>

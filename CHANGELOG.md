@@ -13,11 +13,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Shift+B` to name, search and revisit them, including in read-only mode.
 - Review bookmarked artwork with notes hidden, compare editions, and repeat missed items. The review
   schedule stays in the local browser or desktop profile for each library.
+- The notes overview can preview vocabulary and download all matching saved vocabulary
+  notes as a UTF-8 CSV, including entries beyond the display limit. Each row keeps the
+  term, definition, tags, page and panel numbers, volume, chapter and source.
+
+### Changed
+
+- The home page loads the reader views and tools on demand. The installed app caches
+  their scripts in the background so they can still open offline. After reconnecting,
+  the app retries missing library and page data without reloading an open editor.
 
 ### Fixed
 
 - Page and panel navigation now skips empty chapters and chapters with no remaining readable pages.
   A jump to a panel waits for the correct page even when two pages use the same panel ID.
+- The built-in panel detector (`xycut-1.4`) recognizes narrow gutters whose dark
+  borders are interrupted by small scan scratches.
+- Project operations wait for offline edits to finish syncing. Restoring a page
+  version first saves the latest draft, including edits made in confirmation mode.
+- Docker builds use Node 22, skip downloading the desktop binary and include the
+  app icons, manifest and offline worker.
+- Page filters in the notes overview now start at 1. Counts reflect matching pages,
+  panel numbers follow custom groups, and clearing filters resets the entire query.
+- Rapid page changes preserve pending edits. Late saves and panel detection results
+  no longer overwrite the next page or newer input. Confirm mode waits for explicit
+  approval before writing changes.
+- Project saves and switches wait for pending writes. A failed write-back keeps the
+  original link for retry. Read-only sessions can inspect projects without importing them.
+- Packaged and reference projects now use the configured image and data directories
+  throughout export, inspection, import and write-back. Imported library settings take
+  effect while the local automatic backup schedule stays in place.
+- Opening the demo stops before replacing conflicting page documents or history.
 
 ## [1.2.0] - 2026-11-16
 

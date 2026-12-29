@@ -48,14 +48,14 @@ Full install options, first-run folder layout and panel correction are in [Insta
 
 ## Status at a glance
 
-KomaYomi（格读） is at **1.2.0**. This site separates what works today from what is planned.
+KomaYomi（格读） is at **1.2.0**. The development build also includes [vocabulary CSV export](/guide/notes#vocabulary).
 
 <div class="status-list">
   <div><strong>Reading</strong> — library scanning including multi-work roots; three sidebar page-list layouts; panel detection and manual editing; splitting and renumbering; layout templates; compare reader with per-language masks; an original-page view; the enlarged 1:1 image viewer; previous/next panel across page and chapter boundaries with auto-centring; focus mode and read-only mode.</div>
   <div><strong>Notes and marks</strong> — Markdown notes at page or panel scope; typed notes (Background, Vocabulary, Reaction, one type per enabled language, plus custom types and colours); pins on the artwork with grouped popovers; notes search; a single editor; vector annotations with anchor leaders, isolated per language, with a right-click menu; operation history wired to the undo stack.</div>
   <div><strong>Projects and output</strong> — `.mnproj` projects that save back into the opened file; **Save as…** copies in the desktop app (download fallback in the browser); HTML, PNG, PDF (print) and Word export with annotations baked by default; Xiaohongshu-ready share images; backup ZIP and scheduled backups; cache management; WebDAV sources with an offline write queue; atomic page saves with schema validation, `.bak` rotation and a concurrent-write lock; CLI batch tools.</div>
   <div><strong>Built-in demo</strong> — the desktop installer bundles a demo project (about 65 MB of the installer); open it from the welcome screen to explore a real Japanese/Chinese/English volume, and leave the demo to remove its pages and restore the state you had before.</div>
-  <div><strong>Planned</strong> — vocabulary-list export; an in-app image format converter (renaming and splitting live in preprocessing); broader integration tests.</div>
+  <div><strong>Planned</strong> — an in-app image format converter (renaming and splitting live in preprocessing) and broader integration tests.</div>
 </div>
 
 Anything marked <Badge type="warning" text="Planned" /> in this site is **not implemented yet**. If a page describes behavior that is not in the code, treat this note as authoritative and the feature as unavailable.

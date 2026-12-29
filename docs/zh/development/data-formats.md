@@ -80,7 +80,7 @@ KomaYomi 的全部状态都保存在磁盘上的 JSON 里。本页写给需要�
   },
   "gridStep": 1,
   "readingDirection": "rtl",
-  "detectorVersion": "xycut-1.3",
+  "detectorVersion": "xycut-1.4",
   "detectedAt": "2026-05-12T09:59:00.000Z",
   "detectSource": "auto",
   "editCount": 7,

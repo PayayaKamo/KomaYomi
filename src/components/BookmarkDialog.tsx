@@ -5,24 +5,8 @@ import { bookmarkKey, DAY_MS, resolveBookmark, reviewDay, type Bookmark } from '
 import { volumeLabel } from '../lib/volumeLabel';
 import { SINGLE_CHAPTER, type Lang, type Library, type PageDoc, type PageEntry } from '../types';
 import { BookmarkReview } from './BookmarkReview';
+import { BookmarkIcon } from './BookmarkIcon';
 import './BookmarkDialog.css';
-
-export function BookmarkIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinejoin="round"
-    >
-      <path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z" />
-    </svg>
-  );
-}
 
 function describe(library: Library, mark: Bookmark, { t, formatNumber }: ReturnType<typeof useI18n>) {
   const { volume, chapter, page, pageNumber } = resolveBookmark(library, mark);

@@ -1,11 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readPageDoc } from './storage.ts';
-import { sortReadingOrder } from './detect.ts';
+import { applyGroupOrder, sortReadingOrder } from '../shared/panelOrder.ts';
 import { AppError } from './errors.ts';
 import { t } from './messages/index.ts';
 import type { NoteSource, PageDoc } from '../shared/types.ts';
 import { markdownExcerpt } from '../shared/markdown.ts';
+import type { NoteHit, NotesFilter, NotesIndex, VocabularyExport } from '../shared/notes.ts';
+
+export type { NoteHit, NotesFilter, NotesIndex } from '../shared/notes.ts';
 
 function domainOf(source?: NoteSource): string {
   if (source?.url) {
@@ -17,48 +20,6 @@ function domainOf(source?: NoteSource): string {
   }
   return source?.text?.slice(0, 24) ?? '';
 }
-
-export type NoteHit = {
-  volume: string;
-  chapter: string;
-  pageIndex: number;
-  id: string;
-  scope: 'page' | 'panel';
-  panelId: string | null;
-  /** 1-based panel number in reading order; null for page notes */
-  panelNo: number | null;
-  /** Category id (built-in, language or user-defined) so the overview can show a type badge. */
-  type?: string;
-  text: string;
-  excerpt: string;
-  tags: string[];
-  source?: NoteSource;
-  /** Hostname (when a link is present) or a free-form source prefix, used to group notes by source. */
-  domain: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type NotesFilter = {
-  q?: string;
-  tag?: string;
-  source?: string;
-  volume?: string;
-  chapter?: string;
-  pageIndex?: number;
-  limit?: number;
-};
-
-export type NotesIndex = {
-  total: number;
-  notes: NoteHit[];
-  chapters: { volume: string; chapter: string; count: number }[];
-  tags: { tag: string; count: number }[];
-  sources: { domain: string; count: number }[];
-  pages: number;
-  /** Pages that were skipped because their JSON could not be parsed. */
-  warnings: string[];
-};
 
 const pageDir = (dataRoot: string) => path.join(dataRoot, 'pages');
 
@@ -79,15 +40,21 @@ function listDirSafe(dir: string): string[] {
  * and avoids maintaining a second copy of the data.
  */
 export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesIndex {
+  const index = scanNotes(dataRoot, filter);
+  const limit = Math.min(2000, Math.max(1, filter.limit ?? 500));
+  return { ...index, notes: index.notes.slice(0, limit) };
+}
+
+/** The display limit must not truncate export rows, counts or filter choices. */
+function scanNotes(dataRoot: string, filter: NotesFilter): NotesIndex {
   const q = (filter.q ?? '').trim().toLowerCase();
   const tag = (filter.tag ?? '').trim();
-  const limit = Math.min(2000, Math.max(1, filter.limit ?? 500));
   const notes: NoteHit[] = [];
   const chapterCounts = new Map<string, { volume: string; chapter: string; count: number }>();
   const tagCounts = new Map<string, number>();
   const sourceCounts = new Map<string, number>();
   let pageCount = 0;
-  let total = 0;
+  let vocabularyCount = 0;
   const warnings: string[] = [];
 
   for (const volume of listDirSafe(pageDir(dataRoot))) {
@@ -110,9 +77,13 @@ export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesI
           throw err;
         }
         if (!doc || !doc.notes.length) continue;
-        pageCount++;
-        const order = sortReadingOrder(doc.panels, doc.readingDirection, (p) => p.rect);
+        const beforePage = notes.length;
+        const order = applyGroupOrder(
+          sortReadingOrder(doc.panels, doc.readingDirection, (p) => p.rect),
+          doc.groups,
+        );
         for (const note of doc.notes) {
+          if (filter.vocabularyOnly && note.type !== 'vocab') continue;
           const domain = domainOf(note.source);
           if (tag && !note.tags.includes(tag)) continue;
           if (filter.source && domain !== filter.source) continue;
@@ -121,7 +92,7 @@ export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesI
               `${note.text}\n${note.tags.join(' ')}\n${note.source?.title ?? ''}\n${note.source?.url ?? ''}\n${note.source?.text ?? ''}`.toLowerCase();
             if (!haystack.includes(q)) continue;
           }
-          total++;
+          if (note.type === 'vocab') vocabularyCount++;
           const panelNo = note.panelId ? order.findIndex((p) => p.id === note.panelId) + 1 : 0;
           const hit: NoteHit = {
             volume,
@@ -148,6 +119,7 @@ export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesI
           entry.count++;
           chapterCounts.set(key, entry);
         }
+        if (notes.length > beforePage) pageCount++;
       }
     }
   }
@@ -162,8 +134,9 @@ export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesI
   );
 
   return {
-    total,
-    notes: notes.slice(0, limit),
+    total: notes.length,
+    vocabularyCount,
+    notes,
     chapters: [...chapterCounts.values()],
     tags: [...tagCounts.entries()].map(([t, count]) => ({ tag: t, count })).sort((a, b) => b.count - a.count),
     sources: [...sourceCounts.entries()]
@@ -172,4 +145,36 @@ export function collectNotes(dataRoot: string, filter: NotesFilter = {}): NotesI
     pages: pageCount,
     warnings,
   };
+}
+
+/** Quote every field, including metadata, and keep spreadsheet formulas inert. */
+function csvField(value: string): string {
+  const text = /^[\s\p{Cc}]*[=+@＝＋＠－-]/u.test(value) ? `'${value}` : value;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function exportVocabulary(dataRoot: string, filter: NotesFilter = {}): VocabularyExport {
+  const { notes, warnings } = scanNotes(dataRoot, { ...filter, vocabularyOnly: true });
+  const rows = [t('EXPORT_VOCABULARY_HEADER')];
+  for (const note of notes) {
+    const [term, ...definition] = note.text.trim().split(/\r\n?|\n/);
+    rows.push(
+      [
+        term,
+        definition.join('\r\n'),
+        note.tags.join(', '),
+        note.volume,
+        note.chapter,
+        String(note.pageIndex + 1),
+        note.panelNo === null ? '' : String(note.panelNo),
+        note.source?.title ?? '',
+        note.source?.url ?? '',
+        note.source?.text ?? '',
+      ]
+        .map(csvField)
+        .join(','),
+    );
+  }
+  // The BOM lets spreadsheet apps detect Japanese and Chinese without an import wizard.
+  return { csv: `\uFEFF${rows.join('\r\n')}\r\n`, count: notes.length, warnings };
 }

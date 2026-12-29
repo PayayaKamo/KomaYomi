@@ -2529,6 +2529,19 @@ body.pane-resizing * {
   font-size: 13px;
 }
 
+.modal.tool-loading {
+  width: min(400px, 100%);
+  padding: 24px;
+}
+
+.tool-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* ---------------- welcome ---------------- */
 .welcome {
   flex: 1;
@@ -5746,21 +5759,76 @@ kbd {
 .notes-search {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 8px;
+  overflow: auto;
+  max-height: 65%;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
-.search-filters {
+.notes-search > * {
+  flex-shrink: 0;
+}
+.notes-search input,
+.notes-search select {
+  min-width: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.notes-search .search-input {
+  padding: 7px 9px;
+}
+.notes-search input::placeholder {
+  color: var(--muted);
+}
+.notes-search select:disabled {
+  color: var(--text-3);
+  background: var(--panel-2);
+}
+.notes-search :is(input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.notes-search-row {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 5px;
 }
-.search-filters select,
-.search-filters .page-input {
-  flex: 1 1 70px;
-  min-width: 64px;
-  padding: 3px 5px;
-  font-size: 11px;
+.notes-search-warning {
+  color: var(--warn-text);
+  overflow-wrap: anywhere;
+}
+.notes-search-warning summary {
+  cursor: pointer;
+}
+.search-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+@container notes (max-width: 356px) {
+  .search-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container notes (max-width: 310px) {
+  .notes-head {
+    align-items: center;
+  }
+  .notes-tabs {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+  }
+  .notes-tabs button {
+    flex: auto;
+  }
 }
 .notes-list {
   flex: 1;

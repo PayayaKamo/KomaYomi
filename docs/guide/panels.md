@@ -9,7 +9,7 @@ The panel workbench is where a page becomes structured data. Automatic detection
 
 ## The problem it solves
 
-Every later feature stands on panels: compare reading, panel-scoped notes, PNG panel export, HTML export. If the boxes are wrong, everything downstream inherits the mistake. Automatic detection handles most pages fine, but splash pages, spreads, edge strips and whatever the magazine decided to do that month always need a hand.
+Panel boundaries determine what you see in comparisons, panel notes and exports. Where the gutter is very narrow, the built-in detector looks for parallel dark borders. It can still separate two panels when a fine scratch breaks those lines. Check the boxes on splash pages, spreads and unusual layouts.
 
 ## The toolbar, control by control
 
@@ -23,7 +23,7 @@ Every later feature stands on panels: compare reading, panel-scoped notes, PNG p
 | Control | What it does | Notes |
 | --- | --- | --- |
 | **Base image** selector | Chooses which language's artwork is shown and used for detection. | Panel rectangles are shared by all languages on the page, so this only changes the picture you draw on. |
-| Detector chip | Shows the algorithm version that produced the current panels, e.g. `xycut-1.3`, `layout:<id>`, `plugin:<name>`. | `Legacy data` means the page JSON predates version tracking. |
+| Detector chip | Shows the algorithm version that produced the current panels, e.g. `xycut-1.4`, `layout:<id>`, `plugin:<name>`. | `Legacy data` means the page JSON predates version tracking. |
 | Status text | Shows whether the panels are *Auto*, *Template*, *Plugin* or *Manually edited*, plus the save count and the last edit summary. | This is an edit counter, not an audit log. |
 | **Auto split** | Runs detection on the base image and replaces the current panels. | Disabled while detection is running or when the page has no image. Re-running detection discards hand edits. |
 | **Add panel** | Adds a default panel near the centre of the page. | Faster alternative: double-click empty space. |
@@ -229,7 +229,7 @@ Every save also appends a version to `data/history/<volume>/<chapter>/<page>.jso
 | Counts | Panels, annotations and notes in that version. |
 | **Show panel preview** | Compares the panel rectangles of this version with the previous one. |
 | **Keep latest n versions per page** | History cap, default 50. Older versions are pruned on the next save. |
-| **Restore this version** | Saves the current state as a new version first, then restores the chosen one. |
+| **Restore this version** | Saves the latest page edits first, including pending changes in **Confirm** mode. If saving fails, the restore stops. |
 | **Undo restore** | Puts back the state from before the last restore. |
 
 Restoring is not the same as undo: it writes a new version, so the state you restored *from* is still in the list. History files are included in backups and project packages; they are not removed by clearing the thumbnail cache.

@@ -15,6 +15,8 @@ Your notes live inside the app, glued to panels. Reviewing them on a tablet, pri
 
 Press `E`, or click **Export** in the top bar. The dialog always exports the page or chapter you are looking at.
 
+For a [vocabulary CSV](/guide/notes#vocabulary) across chapters, open **Study notes → Overview / search** and choose **Export vocabulary CSV**.
+
 ## HTML export
 
 ### Title and scope

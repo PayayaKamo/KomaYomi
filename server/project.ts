@@ -16,6 +16,7 @@ import {
 import { AppError } from './errors.ts';
 import { readAppMeta } from './appMeta.ts';
 import { t } from './messages/index.ts';
+import { readRawRecord } from './schemaStore.ts';
 
 /**
  * Project file .mnproj = zip container + plain-text JSON.
@@ -157,11 +158,12 @@ function resolveInside(root: string, rel: string): string | null {
   return target === base || target.startsWith(guard) ? target : null;
 }
 
-function isInside(root: string, target: string): boolean {
-  const base = path.resolve(root);
-  const abs = path.resolve(target);
-  const guard = base.endsWith(path.sep) ? base : base + path.sep;
-  return abs === base || abs.startsWith(guard);
+/** Library URLs and portable references use raw/ even when the image directory is mounted elsewhere. */
+function resolveProjectImage(rawRoot: string, rel: string | undefined): string | null {
+  if (!rel?.startsWith('raw/')) return null;
+  const file = rel.slice('raw/'.length);
+  if (!file || hasUnsafeName(file)) return null;
+  return resolveInside(rawRoot, file);
 }
 
 /** Directory/file path segment: rejects empty, dot, path separators and control characters so writes cannot escape root. */
@@ -377,8 +379,8 @@ export function createProjectBuffer(opts: ProjectExportOptions): ProjectExportRe
             warnings.push(t('WARN_IMAGE_PATH_INVALID', { path: url }));
             continue;
           }
-          const abs = path.resolve(rootDir, rel);
-          if (!isInside(rootDir, abs) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+          const abs = resolveProjectImage(rawRoot, rel);
+          if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
             warnings.push(t('WARN_IMAGE_MISSING', { path: rel }));
             continue;
           }
@@ -491,7 +493,8 @@ function hasUnsafeName(name: string): boolean {
 }
 
 function classifyEntry(name: string): { relDir: string; rel: string; kind: ProjectFileKind } | null {
-  if (name === 'config/library.json') return { relDir: 'config', rel: 'library.json', kind: 'config' };
+  // config/ is an archive namespace. The live library reads data/library.json.
+  if (name === 'config/library.json') return { relDir: '', rel: 'library.json', kind: 'config' };
   if (name.startsWith('pages/')) return { relDir: 'pages', rel: name.slice('pages/'.length), kind: 'page' };
   if (name.startsWith('templates/'))
     return { relDir: 'templates', rel: name.slice('templates/'.length), kind: 'template' };
@@ -500,7 +503,7 @@ function classifyEntry(name: string): { relDir: string; rel: string; kind: Proje
   return null;
 }
 
-function parseProject(buffer: Buffer): ParsedProject {
+function parseProject(buffer: Buffer, dataRoot: string): ParsedProject {
   if (!buffer.length) throw new AppError('ERR_PROJECT_EMPTY', {}, 400);
   const entries = readZip(buffer);
   const warnings: string[] = [];
@@ -536,11 +539,30 @@ function parseProject(buffer: Buffer): ParsedProject {
       try {
         parsed = JSON.parse(entry.data.toString('utf8'));
         if (!isRecord(parsed)) throw new Error('not an object');
+        if (cls.kind === 'config') prepareExchange('mnconfig', parsed);
       } catch {
         warnings.push(t('WARN_ENTRY_JSON_INVALID', { name: entry.name }));
         continue;
       }
-      if (cls.kind === 'page') {
+      if (cls.kind === 'config') {
+        const local = readRawRecord(path.join(dataRoot, 'library.json'));
+        try {
+          checkSchemaVersion('mnconfig', local?.schemaVersion);
+        } catch {
+          warnings.push(
+            t('ERR_SCHEMA_TOO_NEW', {
+              found: Number(local?.schemaVersion) || 0,
+              supported: CURRENT_SCHEMA_VERSION.mnconfig,
+            }),
+          );
+          continue;
+        }
+        // Backup scheduling and retention belong to this installation, even for overwrite imports.
+        if (local?.autoBackup !== undefined || parsed.autoBackup !== undefined) {
+          parsed.autoBackup = local?.autoBackup;
+          entry.data = Buffer.from(JSON.stringify(parsed, null, 2), 'utf8');
+        }
+      } else {
         // Pages travel inside the project file: migrate old note categories right away,
         // so an imported project never writes v1 pages back to disk.
         try {
@@ -566,12 +588,12 @@ function parseProject(buffer: Buffer): ParsedProject {
 }
 
 /** Reference mode: check the image is still in place (file size + sha1). */
-function verifyReferenceImages(rootDir: string, manifest: ProjectManifest): MissingAsset[] {
+function verifyReferenceImages(rawRoot: string, manifest: ProjectManifest): MissingAsset[] {
   const missing: MissingAsset[] = [];
   if (manifest.storageMode !== 'reference') return missing;
   const cache = new Map<string, string>();
   for (const image of manifest.inventory.images) {
-    const abs = image.path ? resolveInside(rootDir, image.path) : null;
+    const abs = resolveProjectImage(rawRoot, image.path);
     let isFile = false;
     if (abs) {
       try {
@@ -592,12 +614,18 @@ function verifyReferenceImages(rootDir: string, manifest: ProjectManifest): Miss
   return missing;
 }
 
-export function inspectProject(opts: { rootDir: string; dataRoot?: string; buffer: Buffer }): ProjectInspectResult {
+export function inspectProject(opts: {
+  rootDir: string;
+  dataRoot?: string;
+  rawRoot?: string;
+  buffer: Buffer;
+}): ProjectInspectResult {
   const { rootDir, buffer } = opts;
   // Conflict detection must look at the real data directory, which containers mount
   // somewhere other than rootDir/data.
   const dataRoot = opts.dataRoot ? path.resolve(opts.dataRoot) : path.join(rootDir, 'data');
-  const parsed = parseProject(buffer);
+  const rawRoot = opts.rawRoot ? path.resolve(opts.rawRoot) : path.join(rootDir, 'raw');
+  const parsed = parseProject(buffer, dataRoot);
   const warnings = [...parsed.warnings];
   const conflicts: ProjectConflict[] = [];
   const volumes = new Set<string>();
@@ -638,7 +666,7 @@ export function inspectProject(opts: { rootDir: string; dataRoot?: string; buffe
     chapters += Array.isArray(vol.chapters) ? vol.chapters.length : 0;
   }
 
-  let missingAssets = verifyReferenceImages(rootDir, parsed.manifest);
+  let missingAssets = verifyReferenceImages(rawRoot, parsed.manifest);
   if (parsed.manifest.storageMode === 'packaged') {
     missingAssets = parsed.manifest.inventory.images
       .filter((image) => !image.asset || !parsed.assets.has(image.asset))
@@ -756,6 +784,8 @@ export type ProjectImportOptions = {
   relinkDir?: string | null;
   /** Whether to snapshot data/ before importing; defaults to true. */
   snapshot?: boolean;
+  /** Demo imports can remove additions on exit, but cannot undo a replaced page or its history. */
+  protectExistingPages?: boolean;
   /** Keep a copy of the imported archive under data/backups/projects; demo opens skip it. */
   keepProjectBackup?: boolean;
 };
@@ -767,10 +797,22 @@ export function importProject(opts: ProjectImportOptions): ProjectImportResult {
   const dataRoot = opts.dataRoot ? path.resolve(opts.dataRoot) : path.join(rootDir, 'data');
   const rawRoot = opts.rawRoot ? path.resolve(opts.rawRoot) : path.join(rootDir, 'raw');
   const exportRoot = opts.exportRoot ? path.resolve(opts.exportRoot) : path.join(rootDir, 'exports');
-  const parsed = parseProject(buffer);
+  const parsed = parseProject(buffer, dataRoot);
   const manifest = parsed.manifest;
   const warnings = [...parsed.warnings];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+
+  // Check all live page documents before the first write, using the already parsed archive.
+  // A demo copy may contain unchanged local files from a previous write-back.
+  if (opts.protectExistingPages) {
+    for (const file of parsed.files) {
+      if ((file.kind !== 'page' && file.kind !== 'history') || !file.rel.endsWith('.json')) continue;
+      const target = resolveInside(dataRoot, path.posix.join(file.relDir, file.rel));
+      if (target && fs.existsSync(target) && !sameContent(target, file.data)) {
+        throw new AppError('ERR_DEMO_PAGE_CONFLICT', { name: file.name }, 409);
+      }
+    }
+  }
 
   // 1. Snapshot the current data/ first, before any write.
   let snapshot: string | null = null;
@@ -823,7 +865,8 @@ export function importProject(opts: ProjectImportOptions): ProjectImportResult {
       continue;
     }
     conflicts++;
-    if (conflict === 'skip') {
+    // Old demo sessions can leave rotating .bak files. Keep them without blocking a reopen.
+    if (conflict === 'skip' || (opts.protectExistingPages && (file.kind === 'page' || file.kind === 'history'))) {
       skipped++;
       continue;
     }
@@ -909,7 +952,7 @@ export function importProject(opts: ProjectImportOptions): ProjectImportResult {
     }
 
     // Reference mode: leave the file alone when it is still in place with a matching hash.
-    const source = image.path ? resolveInside(rootDir, image.path) : null;
+    const source = resolveProjectImage(rawRoot, image.path);
     let sourceIsFile = false;
     if (source) {
       try {

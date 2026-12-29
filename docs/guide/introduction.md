@@ -40,7 +40,7 @@ The window has five regions that never move, so muscle memory can take over:
 - **Top bar** — brand (back to the library), volume / chapter / page, `‹` `›` page arrows, the save indicator, the **Edit / Read** usage mode, the **Panels / Compare / Original** switch, the reading-direction selector, focus mode (`⛶`), help (`?`), settings (`⚙`, edit mode only), about (`ⓘ`), the UI theme, the interface language, **Notes** and **Export**.
 - **Library sidebar** (`S`) — volumes → chapters → pages, with per-page warnings and the entry points for adding a manga, folder rules, project files, exchange files and backup.
 - **Stage** — the panel workbench, the compare reader or the original-page view, depending on the view switch.
-- **Notes column** (`N`) — page notes, panel notes, overview search and the scratchpad.
+- **Notes column** (`N`) — page notes, panel notes, overview search, [vocabulary CSV export](/guide/notes#vocabulary) and the scratchpad.
 - **Pane splitters** — drag the vertical handle between library and stage, or between stage and notes, to resize; double-click to reset.
 
 A page can carry any number of languages. The language chips in the compare reader are enabled only for languages that exist on the current page.
@@ -66,7 +66,7 @@ What read mode turns off:
 | --- | --- |
 | Panel workbench | The split and edit toolbars, save / history, grid and templates, annotation drawing tools and keyboard nudging are hidden or inert; only zoom and pan remain. |
 | Compare reader | Annotation drawing tools are hidden while existing annotations stay visible; alignment presets, anchor inputs and other controls that write data are hidden. Dragging and the wheel still pan/zoom temporarily, but nothing is written back. |
-| Notes column | Viewing and searching only, with a "read mode: notes are view-only" notice; creating, editing, deleting and the scratchpad are unavailable. |
+| Notes column | View and search notes or export a vocabulary CSV. Creating, editing, deleting and the scratchpad are unavailable. |
 | Library sidebar | Adding manga, the volume settings gear, preprocessing, plugins, folder rules and backup are hidden; project files, recent pages and refresh stay. |
 | Top bar and file menu | The reading-direction selector is disabled; the file menu keeps only open project, recent pages and export; `Ctrl+S` does not save. |
 
@@ -109,7 +109,6 @@ Focus mode (the `⛶` button in the top bar, or `R`) is a different thing: it on
 
 These items are marked <Badge type="warning" text="Planned" /> wherever they appear:
 
-- Vocabulary-list export. PDF and Word are available as **PDF (print)** and **Word document** in the export dialog.
 - An in-app image format converter. Renaming and splitting images are part of [preprocessing](/guide/preprocess); converting between formats still has to happen outside the app.
 - Broader automated integration tests for the import / export round trip.
 
@@ -140,7 +139,7 @@ The UI theme follows the system by default and can be fixed to light or dark fro
 - **Panels are wrong on the first page.** Detection is a draft, not a verdict. Fix the boxes before writing panel notes; re-running detection later discards hand edits.
 - **A language chip is greyed out.** That language has no image on this page. Check page counts and the volume language mapping.
 - **Notes seem to disappear on another machine.** Notes live in `data/`, images in `raw/`; move both, or export a `.mnproj`. See [Project Files & Formats](/guide/project-files).
-- **An image request fails offline.** Only pages that were opened before going offline are cached. See [Remote Storage & Backup](/guide/remote).
+- **The interface opens but images are missing.** Check the connection to the local KomaYomi server. If the remote source is offline, the server can serve only [cached images](/guide/remote).
 
 ## Where to go next
 

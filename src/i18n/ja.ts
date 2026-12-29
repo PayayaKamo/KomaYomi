@@ -66,7 +66,7 @@ export const ja = {
   'app.savePending': '保存待ち',
   'app.saveSaved': '保存済み',
   'app.leaveUnsaved':
-    'このページに未保存の変更があります。移動する前に保存しますか？キャンセルでこのページに留まります（× で破棄）。',
+    'このページに未保存の変更があります。保存して続けますか？キャンセルでこのページに留まります（× で破棄）。',
   'app.readingOrderTitle': '読み順（コマ番号と比較の並び順に影響）',
   'app.themeTitle': '表示テーマ（システム / ライト / ダーク）',
   'app.themeAria': '表示テーマ',
@@ -139,6 +139,8 @@ export const ja = {
   'app.notesButton': 'ノート',
   'app.libraryError': 'ライブラリの読み込みに失敗しました：{error}',
   'app.loadingPage': '{page}ページを読み込み中…',
+  'app.loadingTool': '読み込み中…',
+  'app.toolFailed': '読み込めませんでした。KomaYomi への接続を確認してから、もう一度お試しください。',
   'app.noContent': '表示できる内容がありません',
   'app.noImages': 'このページにはどの言語の画像もないため、編集できません。raw ディレクトリに素材を追加してください。',
   'app.missingLangs': '{langs} はこのページにありません。比較表示ではプレースホルダーを表示します。',
@@ -437,9 +439,10 @@ export const ja = {
   'notes.groupByChapter': '話ごとにまとめる',
   'notes.groupByTag': 'タグごとにまとめる',
   'notes.groupBySource': '出典ごとにまとめる',
-  'notes.groupByPage': 'ページごとにまとめる',
-  'notes.groupByPanel': 'コマごとにまとめる',
-  'notes.groupByDate': '日付ごとにまとめる',
+  'notes.groupBy': 'グループ化',
+  'notes.groupByPage': 'ページ別',
+  'notes.groupByPanel': 'コマ別',
+  'notes.groupByDate': '日付別',
   'notes.pageHeading': '{page}ページ',
   'notes.hitPage': '{page}p',
   'notes.hitPanel': '{page}p · {panel}コマ',
@@ -448,8 +451,17 @@ export const ja = {
   'notes.libraryEmpty': 'まだノートがありません。書いたノートがここに表示されます。',
   'notes.searching': '検索中…',
   'notes.searchResult': '{count} 件（{pages} ページ）',
-  'notes.searchIdle': 'キーワードを入力して検索',
   'notes.clearFilters': '絞り込みを解除',
+  'notes.vocabularyOnly': '単語のみ',
+  'notes.exportVocabulary': '単語帳をCSV出力',
+  'notes.exportVocabularyHint':
+    '一致する単語ノートをすべてダウンロードします。1行目が単語、2行目以降が意味になります。',
+  'notes.exporting': '出力中…',
+  'notes.noVocabulary':
+    '該当する単語がありません。絞り込みを解除するか、このページに「単語」ノートを追加してください。',
+  'notes.savedOnly': '一覧と単語帳には保存済みのノートだけが含まれます。このページには未保存の変更があります。',
+  'notes.truncated': '最初の{count}件を表示しています。CSVには一致する単語がすべて含まれます。',
+  'notes.skippedPages': '読み込めなかった{count}ページをスキップしました',
   'notes.untagged': 'タグなし',
   'notes.noSource': '出典なし',
   'notes.jumpTitle': 'このページとコマへ移動',
@@ -1046,9 +1058,11 @@ export const ja = {
   'outbox.syncing': '同期中…',
   'outbox.retryTitle': 'オフラインの変更は端末内に保存されています。クリックで再試行します。',
   'outbox.replayFailed': '{count} 件の変更はまだ同期できていません。（{detail}）',
+  'outbox.blocked':
+    '未同期の変更が {count} 件あるため、操作を中止しました。接続を確認し、上部の同期ボタンで再試行してください。',
 
   /* ---- installed app (offline / update) ---- */
-  'pwa.offline': 'オフライン — キャッシュ済みのページと注釈は開けます',
+  'pwa.offline': 'オフラインです。ライブラリや注釈の読み込みには KomaYomi サーバーへの接続が必要です。',
   'pwa.updateReady': '新しいバージョンがあります。',
   'pwa.reload': '再読み込み',
 
@@ -1290,12 +1304,8 @@ export const ja = {
   'project.title': 'プロジェクトファイル',
   'project.subtitle':
     '.mnproj = 圧縮ファイル + プレーンテキスト JSON。画像、注釈、テンプレート、言語設定をまとめて持ち運べます',
-  'project.dirtyBanner':
-    '現在のページに未保存の変更があります。書き出しには含まれず、インポートで上書きされる可能性があります。先に上部バーの「保存」を押してください。',
-  'project.dirtyConfirm':
-    '現在のページに未保存の変更があります（上部バーに未保存と表示）。\n\n{action}前に保存してください。保存しないとこれらの変更はプロジェクトファイルに書き込まれず、インポートで上書きされる可能性があります。\n\nこのまま続行しますか？',
-  'project.exportAction': 'プロジェクトを書き出す',
-  'project.importAction': 'プロジェクトをインポートする',
+  'project.dirtyBanner': '現在のページに未保存の変更があります。確認モードでは保存済みの内容だけがコピーに含まれます。',
+  'project.dirtyConfirm': 'このページの未保存の変更はコピーに含まれません。保存済みの内容を書き出しますか？',
   'project.saveSection': 'プロジェクトとして保存',
   'project.referenceMode': '参照モード（パスとハッシュのみ。軽量）',
   'project.packagedMode': 'パッケージモード（画像を埋め込み、単体で配布可能）',

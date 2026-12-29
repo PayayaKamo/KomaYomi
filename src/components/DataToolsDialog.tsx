@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CacheStats, Library, StorageConfig, StorageStatus, StorageTarget } from '../types';
+import type { CacheStats, Library, ProjectActions, StorageConfig, StorageStatus, StorageTarget } from '../types';
 import type { AutoBackupConfig, BackupSchedule } from '../api';
 import { api } from '../api';
 import { formatBytes, formatNumber, t, useI18n } from '../i18n';
 
 type Props = {
   onClose: () => void;
-  onRestored: (library: Library) => void;
+  project: ProjectActions;
+  onSynced: (library: Library) => void;
+  onRestored?: () => void;
 };
 
 function readFileBase64(file: File): Promise<string> {
@@ -22,7 +24,7 @@ function readFileBase64(file: File): Promise<string> {
 }
 
 /** One-click backup / restore: preview what will be overwritten and keep a pre-restore snapshot. */
-export function DataToolsDialog({ onClose, onRestored }: Props) {
+export function DataToolsDialog({ project, onClose, onRestored, onSynced }: Props) {
   const { t, formatDate } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export function DataToolsDialog({ onClose, onRestored }: Props) {
     setStorageMsg(t('backup.loadingTree'));
     try {
       const res = await api.syncStorage();
-      onRestored(res.library);
+      onSynced(res.library);
       await loadStorage();
       setStorageMsg(
         [
@@ -248,10 +250,12 @@ export function DataToolsDialog({ onClose, onRestored }: Props) {
     setBusy(true);
     setError(null);
     try {
+      if (!(await project.prepare('switch'))) return;
       const res = await api.restoreBackup(pending.data);
       setRestored({ restored: res.restored, snapshot: res.snapshot });
       setPending(null);
-      onRestored(res.library);
+      project.reload();
+      onRestored?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

@@ -24,6 +24,9 @@ import type {
 } from './types';
 import { getLocale, t } from './i18n';
 import { isReadOnly } from './lib/appMode';
+import type { NotesFilter, NotesIndex, VocabularyExport } from '../shared/notes';
+
+export type { NotesIndex } from '../shared/notes';
 
 /* ---- page version history (cross-session) ---- */
 export type HistorySource =
@@ -56,32 +59,6 @@ export type PageVersion = {
 };
 
 export type PageVersionList = { entries: PageVersion[]; limit: number };
-
-export type NotesIndex = {
-  total: number;
-  notes: {
-    volume: string;
-    chapter: string;
-    pageIndex: number;
-    id: string;
-    scope: 'page' | 'panel';
-    panelId: string | null;
-    panelNo: number | null;
-    /** Note category id, used by the overview type badge. */
-    type?: string;
-    text: string;
-    excerpt: string;
-    tags: string[];
-    source?: { title?: string; url?: string; text?: string };
-    domain: string;
-    createdAt: string;
-    updatedAt: string;
-  }[];
-  chapters: { volume: string; chapter: string; count: number }[];
-  tags: { tag: string; count: number }[];
-  sources: { domain: string; count: number }[];
-  pages: number;
-};
 
 /* ---- Project file .mnproj ---- */
 export type ProjectMode = 'reference' | 'packaged';
@@ -224,6 +201,14 @@ const json = (body: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+function notesQuery(filter: NotesFilter): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filter)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  return params.toString();
+}
 
 export const api = {
   library: () => request<{ library: Library; root: string; raw: string }>('/api/library'),
@@ -497,21 +482,9 @@ export const api = {
 
   tags: () => request<{ tags: { tag: string; count: number }[] }>('/api/tags'),
 
-  notes: (filter: {
-    q?: string;
-    tag?: string;
-    source?: string;
-    volume?: string;
-    chapter?: string;
-    pageIndex?: number;
-    limit?: number;
-  }) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(filter)) {
-      if (value !== undefined && value !== '') params.set(key, String(value));
-    }
-    return request<NotesIndex>(`/api/notes?${params.toString()}`);
-  },
+  notes: (filter: NotesFilter) => request<NotesIndex>(`/api/notes?${notesQuery(filter)}`),
+
+  exportVocabulary: (filter: NotesFilter) => request<VocabularyExport>(`/api/notes/vocabulary?${notesQuery(filter)}`),
 
   exportHtml: (config: ExportConfig) =>
     request<{

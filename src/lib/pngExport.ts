@@ -1,3 +1,4 @@
+import { downloadBlob } from './download';
 import type { Annotation, Lang, PageEntry, Panel, PanelRect } from '../types';
 import { langLabel, t } from '../i18n';
 import { annotationsForLang, annotationLeader } from '../../shared/annotations';
@@ -84,20 +85,6 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
       else reject(new Error(t('png.canvasEmpty')));
     }, 'image/png');
   });
-}
-
-/** Trigger a download through a temporary anchor, removed right after. */
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Release after a delay; some browsers cancel the download if the URL is revoked immediately.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function renderPage(img: HTMLImageElement, lang: Lang, draw?: AnnDraw): HTMLCanvasElement {

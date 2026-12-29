@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { CrumbNav } from './components/CrumbNav';
-import { BookmarkDialog, BookmarkIcon } from './components/BookmarkDialog';
+import { BookmarkIcon } from './components/BookmarkIcon';
 import { useBookmarks } from './hooks/useBookmarks';
 import { bookmarkKey, createBookmark } from './lib/bookmarks';
 import type { Bookmark } from './lib/bookmarks';
 import { adjacentReadablePage } from './lib/readingOrder';
-import { PanelsTab } from './components/PanelsTab';
-import { CompareTab } from './components/CompareTab';
-import { OriginalTab } from './components/OriginalTab';
+import {
+  BookmarkDialog,
+  PanelsTab,
+  CompareTab,
+  OriginalTab,
+  ExportDialog,
+  SettingsDialog,
+  PageHistoryDialog,
+  UndoHistoryDialog,
+} from './components/onDemand';
 import { NotesPanel } from './components/NotesPanel';
 import type { NoteEditSession } from './components/NotesPanel';
-import { ExportDialog } from './components/ExportDialog';
 import { FileMenu } from './components/FileMenu';
 import { SaveStatus } from './components/SaveStatus';
 import { AboutDialog, DOCS_BASE, DOCS_PATHS } from './components/AboutDialog';
-import { SettingsDialog } from './components/SettingsDialog';
-import { PageHistoryDialog } from './components/PageHistoryDialog';
-import { UndoHistoryDialog } from './components/UndoHistoryDialog';
 import { ImageLightbox } from './components/ImageLightbox';
 import type { ZoomImageItem } from './components/ImageLightbox';
 import { PaneSplitter, clampPaneWidth, loadPaneWidth, savePaneWidth } from './components/PaneSplitter';
@@ -31,14 +34,14 @@ import { api } from './api';
 import type { DemoStatus } from './api';
 import { pushRecent } from './lib/recent';
 import { DEFAULT_LANGUAGES, READING_DIRECTIONS, isRightToLeft, isVerticalReading } from './types';
-import type { Lang, Library, NoteTypeDef, ReadingDirection } from './types';
+import type { Lang, Library, NoteTypeDef, ProjectActions, ReadingDirection } from './types';
 import { langLabel, readingLabel, useI18n } from './i18n';
 import type { Locale } from './i18n';
 import type { CSSProperties } from 'react';
 import { applyGroupOrder, sortPanels } from './lib/geometry';
 import { buildHash, parseDeepLink } from './lib/deepLink';
 import type { AppView } from './lib/deepLink';
-import { enqueueOutbox } from './lib/outbox';
+import { enqueueOutbox, pendingOutboxCount } from './lib/outbox';
 import { getAppMode, setAppMode } from './lib/appMode';
 import type { AppMode } from './lib/appMode';
 import { applyTheme, readThemeMode, saveThemeMode, watchSystemTheme } from './theme';
@@ -166,10 +169,9 @@ export default function App() {
    */
   const confirmLeave = useCallback(async (): Promise<boolean> => {
     const cur = pageRef.current;
-    if (!cur || !cur.dirty || cur.saveMode !== 'confirm') return true;
+    if (!cur || cur.saveMode !== 'confirm' || (!cur.dirty && !cur.hasPending())) return true;
     if (!window.confirm(t('app.leaveUnsaved'))) return false;
-    await cur.commit();
-    return true;
+    return cur.commit();
   }, [t]);
   const confirmLeaveRef = useRef(confirmLeave);
   /** The hash that matches what is on screen, used to undo a refused deep-link jump. */
@@ -301,7 +303,23 @@ export default function App() {
   }, []);
 
   const pageState = usePage(sel, readOnly);
-  const outbox = useOutbox();
+  const outbox = useOutbox(pageState.replayPage);
+  const { replay } = outbox;
+  const { saveMode, hasPending, flushForProject } = pageState;
+  // The archive and version history are made from disk. Finish writes from earlier
+  // pages too, before changing which project receives any delayed retries.
+  const prepareProject = useCallback<ProjectActions['prepare']>(
+    async (action) => {
+      if (saveMode === 'confirm' && hasPending() && action !== 'save') {
+        if (!window.confirm(t(action === 'copy' ? 'project.dirtyConfirm' : 'app.leaveUnsaved'))) return false;
+      }
+      const ready = await flushForProject(action, replay);
+      const remaining = pendingOutboxCount();
+      if (remaining) window.alert(t('outbox.blocked', { count: formatNumber(remaining) }));
+      return ready && !remaining;
+    },
+    [saveMode, hasPending, flushForProject, replay, t, formatNumber],
+  );
   const pwa = usePwaStatus();
   // Dialogs own the focus while they are open and hand it back to the trigger on close.
   useModalFocusGuard();
@@ -369,10 +387,9 @@ export default function App() {
   /** Welcome-screen demo: unpack the shipped project and jump to its first page. */
   const openBuiltInDemo = useCallback(async () => {
     if (demoBusy) return;
-    const ok = await confirmLeave();
-    if (!ok) return;
     setDemoBusy(true);
     try {
+      if (!(await prepareProject('switch'))) return;
       const res = await api.openDemo();
       setDemo(res.demo);
       setLibrary(res.library);
@@ -392,15 +409,14 @@ export default function App() {
     } finally {
       setDemoBusy(false);
     }
-  }, [confirmLeave, demoBusy]);
+  }, [prepareProject, demoBusy]);
 
   /** Leave the demo: the server removes its pages/images and restores the previous state. */
   const exitBuiltInDemo = useCallback(async () => {
     if (demoBusy) return;
-    const ok = await confirmLeave();
-    if (!ok) return;
     setDemoBusy(true);
     try {
+      if (!(await prepareProject('switch'))) return;
       const res = await api.closeDemo();
       setDemo(res.demo);
       setLibrary(res.library);
@@ -415,7 +431,7 @@ export default function App() {
     } finally {
       setDemoBusy(false);
     }
-  }, [confirmLeave, demoBusy]);
+  }, [prepareProject, demoBusy]);
 
   /** Custom note categories are project-level data, shared by the panel and the compare view. */
   const saveNoteTypes = useCallback(
@@ -466,6 +482,19 @@ export default function App() {
       .catch(() => setTagStats([]));
   }, []);
 
+  const project = useMemo<ProjectActions>(
+    () => ({
+      prepare: prepareProject,
+      reload() {
+        // Imported content can replace the very same page id currently on screen.
+        pageRef.current?.reload();
+        loadLibrary();
+        loadTags();
+      },
+    }),
+    [prepareProject, loadLibrary, loadTags],
+  );
+
   // Once the queued writes have all reached the server, refetch the library so offline
   // volume-directory / language-order edits show up without a manual reload.
   const drainedOutbox = useRef(false);
@@ -485,6 +514,26 @@ export default function App() {
     loadLibrary();
     loadTags();
   }, [loadLibrary, loadTags, locale]);
+
+  // An offline launch can render the shell without the library or the linked page.
+  // Never reload a populated editor here: it may contain unsaved work.
+  const missingLibrary = !library && !!libError;
+  const missingPage = !!sel && !doc && !!pageState.error;
+  const retryLoad = useCallback(() => {
+    if (missingLibrary) {
+      setLibError(null);
+      loadLibrary();
+      loadTags();
+    }
+    const current = pageRef.current;
+    if (missingPage && current && !current.doc && !current.loading) current.reload();
+  }, [missingLibrary, missingPage, loadLibrary, loadTags]);
+
+  useEffect(() => {
+    if (!missingLibrary && !missingPage) return;
+    window.addEventListener('online', retryLoad);
+    return () => window.removeEventListener('online', retryLoad);
+  }, [missingLibrary, missingPage, retryLoad]);
 
   // Refresh the gallery badge once the page is first written to disk.
   useEffect(() => {
@@ -508,7 +557,7 @@ export default function App() {
     async (next: AppMode) => {
       if (next === appMode) return;
       if (next === 'read') {
-        if (pageState.dirty) await pageState.commit();
+        if (!(await prepareProject('switch'))) return;
         setSelected([]);
         setHistoryOpen(false);
         setSettingsOpen(false);
@@ -516,7 +565,7 @@ export default function App() {
       setAppMode(next);
       setAppModeState(next);
     },
-    [appMode, pageState],
+    [appMode, prepareProject],
   );
 
   // In confirm mode, warn before leaving with pending edits; autosave mode needs no guard.
@@ -907,6 +956,7 @@ export default function App() {
             <img src="/icon.svg" alt="" width={22} height={22} />
           </button>
           <FileMenu
+            project={project}
             library={library}
             selection={sel}
             dirty={pageState.dirty}
@@ -945,7 +995,7 @@ export default function App() {
               saving={pageState.saving}
               saveMode={pageState.saveMode}
               readOnly={readOnly}
-              onSavePage={pageState.commit}
+              prepareProject={prepareProject}
             />
           )}
           {readOnly && (
@@ -1119,7 +1169,9 @@ export default function App() {
         }
       >
         <Sidebar
+          project={project}
           library={library}
+          onRetry={missingLibrary ? retryLoad : undefined}
           rootPath={rootPath}
           rawPath={rawPath}
           selection={sel}
@@ -1183,8 +1235,26 @@ export default function App() {
               </button>
             </div>
           )}
-          {libError && <div className="banner error">{t('app.libraryError', { error: libError })}</div>}
-          {pageState.error && <div className="banner error">{pageState.error}</div>}
+          {libError && (
+            <div className="banner error">
+              {t('app.libraryError', { error: libError })}{' '}
+              {missingLibrary && (
+                <button className="btn tiny" onClick={retryLoad}>
+                  {t('file.retry')}
+                </button>
+              )}
+            </div>
+          )}
+          {pageState.error && (
+            <div className="banner error">
+              {pageState.error}{' '}
+              {missingPage && !missingLibrary && (
+                <button className="btn tiny" onClick={retryLoad}>
+                  {t('file.retry')}
+                </button>
+              )}
+            </div>
+          )}
 
           {!sel ? (
             <Welcome
@@ -1300,6 +1370,8 @@ export default function App() {
           tagStats={tagStats}
           library={library}
           onJump={jumpTo}
+          onFlush={pageState.flush}
+          unsaved={pageState.dirty}
           langs={langs}
           noteTypes={noteTypes}
           onNoteTypesChange={saveNoteTypes}
@@ -1417,7 +1489,7 @@ export default function App() {
         open={!readOnly && historyOpen && Boolean(sel)}
         sel={sel}
         onClose={() => setHistoryOpen(false)}
-        onBeforeRestore={pageState.flush}
+        onBeforeRestore={() => prepareProject('save')}
         onRestored={pageState.reload}
       />
 

@@ -16,6 +16,7 @@ import { beginAnchorPick, cancelAnchorPick, useAnchorPicking } from '../lib/note
 import { renderMarkdown } from '../../shared/markdown';
 import { api } from '../api';
 import type { NotesIndex } from '../api';
+import { downloadBlob } from '../lib/download';
 import type { Selection } from '../hooks/usePage';
 import { langLabel, useI18n } from '../i18n';
 import type { MessageKey } from '../i18n';
@@ -37,6 +38,9 @@ type Props = {
   library: Library | null;
   /** Jump to a panel on some page (used by overview/search hits). */
   onJump: (sel: Selection, panelId: string | null) => void;
+  /** Wait for pending autosaves before querying the on-disk index. */
+  onFlush?: () => Promise<void>;
+  unsaved?: boolean;
   onClose?: () => void;
   /** Read-only viewer: notes stay visible, the composer and edit/delete actions are hidden. */
   readOnly?: boolean;
@@ -750,6 +754,8 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
     tagStats,
     library,
     onJump,
+    onFlush,
+    unsaved = false,
     onClose,
     readOnly = false,
     langs,
@@ -882,6 +888,11 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
   const [fVolume, setFVolume] = useState('');
   const [fChapter, setFChapter] = useState('');
   const [fPage, setFPage] = useState('');
+  const [vocabularyOnly, setVocabularyOnly] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [retry, setRetry] = useState(0);
   const [groupBy, setGroupBy] = useState<GroupBy>('page');
   const [result, setResult] = useState<NotesIndex | null>(null);
   const [loading, setLoading] = useState(false);
@@ -891,7 +902,7 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
   // Reset the composer when the target panel/page changes. Keying on primitives
   // avoids re-running this whenever an unrelated field of the page doc mutates.
   const currentPanelId = panel?.id ?? null;
-  const currentPageKey = `${doc?.chapter ?? ''}|${doc?.pageIndex ?? -1}`;
+  const currentPageKey = `${doc?.volume ?? ''}|${doc?.chapter ?? ''}|${doc?.pageIndex ?? -1}`;
   useEffect(() => {
     setScope(panel ? 'panel' : 'page');
     setEditingId(null);
@@ -933,37 +944,64 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
     }
   }, [text, srcUrl]);
 
+  // The UI numbers pages from 1. The search and export APIs use the same zero-based index.
+  const searchFilter = useMemo(
+    () => ({
+      q: query.trim(),
+      tag: filterTag ?? '',
+      source: filterSource ?? '',
+      volume: fVolume,
+      chapter: fChapter,
+      pageIndex: fPage ? Number(fPage) - 1 : undefined,
+      vocabularyOnly,
+    }),
+    [query, filterTag, filterSource, fVolume, fChapter, fPage, vocabularyOnly],
+  );
+
   // Search (300ms debounce) and refresh the overview when the current document changes.
   useEffect(() => {
-    if (tab !== 'all') return;
+    if (tab !== 'all' || !doc?.notes || embedded) return;
     let alive = true;
     setLoading(true);
-    const timer = window.setTimeout(() => {
-      api
-        .notes({
-          q: query.trim(),
-          tag: filterTag ?? '',
-          source: filterSource ?? '',
-          volume: fVolume,
-          chapter: fChapter,
-          pageIndex: fPage ? Number(fPage) : undefined,
-          limit: 800,
-        })
-        .then((res) => {
-          if (alive) setResult(res);
-        })
-        .catch(() => {
-          if (alive) setResult(null);
-        })
-        .finally(() => {
-          if (alive) setLoading(false);
-        });
+    setSearchError('');
+    setExportError('');
+    const timer = window.setTimeout(async () => {
+      try {
+        await onFlush?.();
+        if (!alive) return;
+        const res = await api.notes({ ...searchFilter, limit: 800 });
+        if (alive) setResult(res);
+      } catch (err) {
+        if (!alive) return;
+        setResult(null);
+        setSearchError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (alive) setLoading(false);
+      }
     }, 300);
     return () => {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [tab, query, filterTag, filterSource, fVolume, fChapter, fPage, doc?.updatedAt]);
+  }, [tab, embedded, currentPageKey, doc?.notes, searchFilter, onFlush, unsaved, locale, retry]);
+
+  const exportVocabulary = async () => {
+    setExporting(true);
+    setExportError('');
+    try {
+      const { csv, count, warnings } = await api.exportVocabulary(searchFilter);
+      if (!count) {
+        setExportError(t('notes.noVocabulary'));
+        return;
+      }
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'KomaYomi-vocabulary.csv');
+      setResult((prev) => (prev ? { ...prev, warnings } : prev));
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const allTags = useMemo(() => {
     const m = new Map<string, number>();
@@ -1560,7 +1598,10 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
       : `${base} · ${t('notes.jumpWholePage', { page: formatNumber(row.pageIndex + 1) })}`;
   };
 
-  const hasFilters = Boolean(query.trim() || filterTag || filterSource || fVolume || fChapter || fPage);
+  const hasFilters = Boolean(
+    query.trim() || filterTag || filterSource || fVolume || fChapter || fPage || vocabularyOnly,
+  );
+  const tagChoices = result?.tags.length ? result.tags : allTags;
 
   const toggleHit = (key: string) => {
     setExpandedHits((prev) => {
@@ -1634,12 +1675,14 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
             <input
               className="search-input"
               value={query}
+              aria-label={t('notes.searchPlaceholder')}
               placeholder={t('notes.searchPlaceholder')}
               onChange={(e) => setQuery(e.target.value)}
             />
             <div className="search-filters">
               <select
                 value={fVolume}
+                aria-label={t('notes.allVolumes')}
                 onChange={(e) => {
                   setFVolume(e.target.value);
                   setFChapter('');
@@ -1652,7 +1695,12 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                   </option>
                 ))}
               </select>
-              <select value={fChapter} onChange={(e) => setFChapter(e.target.value)} disabled={!fVolume}>
+              <select
+                value={fChapter}
+                aria-label={t('notes.allChapters')}
+                onChange={(e) => setFChapter(e.target.value)}
+                disabled={!fVolume}
+              >
                 <option value="">{t('notes.allChapters')}</option>
                 {chaptersForVolume.map((c) => (
                   <option key={c} value={c}>
@@ -1665,21 +1713,34 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                 type="number"
                 min={1}
                 value={fPage}
+                aria-label={t('notes.pageNumberPlaceholder')}
                 placeholder={t('notes.pageNumberPlaceholder')}
                 onChange={(e) => setFPage(e.target.value)}
               />
-              <select value={filterTag ?? ''} onChange={(e) => setFilterTag(e.target.value || null)}>
+              <select
+                value={filterTag ?? ''}
+                aria-label={t('notes.allTags')}
+                onChange={(e) => setFilterTag(e.target.value || null)}
+              >
                 <option value="">{t('notes.allTags')}</option>
-                {(result?.tags.length ? result.tags.map((tag) => tag.tag) : allTags.map((tag) => tag.tag)).map(
-                  (tag) => (
-                    <option key={tag} value={tag}>
-                      {tag}
-                    </option>
-                  ),
+                {filterTag && !tagChoices.some((item) => item.tag === filterTag) && (
+                  <option value={filterTag}>{filterTag}</option>
                 )}
+                {tagChoices.map(({ tag }) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
               </select>
-              <select value={filterSource ?? ''} onChange={(e) => setFilterSource(e.target.value || null)}>
+              <select
+                value={filterSource ?? ''}
+                aria-label={t('notes.allSources')}
+                onChange={(e) => setFilterSource(e.target.value || null)}
+              >
                 <option value="">{t('notes.allSources')}</option>
+                {filterSource && !result?.sources.some((s) => s.domain === filterSource) && (
+                  <option value={filterSource}>{filterSource}</option>
+                )}
                 {(result?.sources ?? []).map((s) => (
                   <option key={s.domain} value={s.domain}>
                     {s.domain} ({formatNumber(s.count)})
@@ -1688,6 +1749,7 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
               </select>
               <select
                 value={groupBy}
+                aria-label={t('notes.groupBy')}
                 onChange={(e) =>
                   setGroupBy(e.target.value === 'panel' ? 'panel' : e.target.value === 'date' ? 'date' : 'page')
                 }
@@ -1697,7 +1759,29 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                 <option value="date">{t('notes.groupByDate')}</option>
               </select>
             </div>
-            <div className="muted tiny">
+            <div className="notes-search-row">
+              <button
+                type="button"
+                className={`note-type-chip${vocabularyOnly ? ' on' : ''}`}
+                style={{ '--type-color': NOTE_TYPE_COLORS.vocab } as CSSProperties}
+                aria-pressed={vocabularyOnly}
+                onClick={() => setVocabularyOnly((prev) => !prev)}
+              >
+                <i aria-hidden="true" />
+                {t('notes.vocabularyOnly')}
+                {result && !loading && <em>{formatNumber(result.vocabularyCount)}</em>}
+              </button>
+              <button
+                type="button"
+                className="btn tiny"
+                disabled={loading || exporting || !result?.vocabularyCount}
+                title={t(result?.vocabularyCount ? 'notes.exportVocabularyHint' : 'notes.noVocabulary')}
+                onClick={() => void exportVocabulary()}
+              >
+                {t(exporting ? 'notes.exporting' : 'notes.exportVocabulary')}
+              </button>
+            </div>
+            <div className="notes-search-row muted tiny" role="status">
               {loading
                 ? t('notes.searching')
                 : result
@@ -1705,12 +1789,17 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                       count: formatNumber(result.total),
                       pages: formatNumber(result.pages),
                     })
-                  : t('notes.searchIdle')}
-              {(filterTag || filterSource) && (
+                  : null}
+              {hasFilters && (
                 <button
                   type="button"
                   className="btn tiny"
                   onClick={() => {
+                    setQuery('');
+                    setFVolume('');
+                    setFChapter('');
+                    setFPage('');
+                    setVocabularyOnly(false);
                     setFilterTag(null);
                     setFilterSource(null);
                   }}
@@ -1719,6 +1808,28 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                 </button>
               )}
             </div>
+            {unsaved && <div className="tiny notes-search-warning">{t('notes.savedOnly')}</div>}
+            {!loading && result && result.notes.length < result.total && (
+              <div className="tiny muted">{t('notes.truncated', { count: formatNumber(result.notes.length) })}</div>
+            )}
+            {!loading && !!result?.warnings.length && (
+              <details className="tiny notes-search-warning">
+                <summary>{t('notes.skippedPages', { count: formatNumber(result.warnings.length) })}</summary>
+                {result.warnings.map((warning) => (
+                  <div key={warning}>{warning}</div>
+                ))}
+              </details>
+            )}
+            {(searchError || exportError) && (
+              <div className="banner error" role="alert">
+                {searchError || exportError}
+                {searchError && (
+                  <button type="button" className="btn tiny" onClick={() => setRetry((n) => n + 1)}>
+                    {t('file.retry')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="notes-list">
@@ -1727,10 +1838,12 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                 {loading
                   ? t('notes.searching')
                   : result
-                    ? hasFilters
-                      ? t('notes.searchEmpty')
-                      : t('notes.libraryEmpty')
-                    : t('notes.searchIdle')}
+                    ? vocabularyOnly
+                      ? t('notes.noVocabulary')
+                      : hasFilters
+                        ? t('notes.searchEmpty')
+                        : t('notes.libraryEmpty')
+                    : null}
               </div>
             ) : (
               flat.map((row) => {

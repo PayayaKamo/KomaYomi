@@ -29,8 +29,8 @@ type Props = {
   open: boolean;
   sel: Selection | null;
   onClose: () => void;
-  /** Flush pending auto-saves so the snapshot does not miss the latest keystrokes. */
-  onBeforeRestore: () => Promise<void>;
+  /** The server snapshots its working copy, so save the current draft before restoring. */
+  onBeforeRestore: () => Promise<boolean>;
   onRestored: () => void;
 };
 
@@ -110,7 +110,7 @@ export function PageHistoryDialog({ open, sel, onClose, onBeforeRestore, onResto
     setError(null);
     setNotice('');
     try {
-      await onBeforeRestore();
+      if (!(await onBeforeRestore())) return;
       const res = await api.restorePageVersion({
         volume: sel.volume,
         chapter: sel.chapter,

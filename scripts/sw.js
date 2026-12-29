@@ -1,29 +1,14 @@
 /* KomaYomi service worker: precaches the built app shell so the UI opens offline. */
-const VERSION = '1';
-const CACHE = `komayomi-shell-v${VERSION}`;
-const SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-];
+// Vite injects the revision and all chunks, including tools not linked from index.html.
+const { revision, assets, shell } = self.KOMA_SHELL;
+const CACHE = `komayomi-shell-v${revision}`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      // The html must be fresh: it names the hashed assets of this build.
-      const index = await fetch('/index.html', { cache: 'reload' });
-      if (!index.ok) throw new Error(`shell ${index.status}`);
-      await cache.put('/index.html', index.clone());
-      await cache.put('/', index.clone());
-      const html = await index.text();
-      const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]))];
-      const rest = SHELL.filter((path) => path !== '/' && path !== '/index.html');
-      await Promise.all([...rest, ...assets].map((path) => cache.add(path).catch(() => undefined)));
+      // Install the whole build atomically. If a chunk is missing the old worker stays active.
+      await cache.addAll([...shell.map((path) => new Request(path, { cache: 'reload' })), ...assets]);
     })(),
   );
 });
@@ -68,7 +53,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname)) {
+  if (url.pathname.startsWith('/assets/') || shell.includes(url.pathname)) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);

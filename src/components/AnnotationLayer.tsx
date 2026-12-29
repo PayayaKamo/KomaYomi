@@ -9,7 +9,7 @@
  * page height, for the same reason. Only `select` lets pointer events fall through
  * to the panel boxes underneath; every drawing tool captures the page.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Annotation, AnnotationAnchor, AnnotationKind, Lang, Panel, PanelRect } from '../types';
 import { clamp01, uid } from '../lib/geometry';
@@ -447,17 +447,20 @@ export function AnnotationLayer({
     return () => observer.disconnect();
   }, [visible]);
 
-  const pagePoint = (e: { clientX: number; clientY: number }): Point => {
-    const el = svgRef.current;
-    if (!el) return { x: 0, y: 0 };
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) return { x: 0, y: 0 };
-    // Screen fractions map back into page space, so the same layer works over a crop.
-    return {
-      x: viewport.x + clamp01((e.clientX - r.left) / r.width) * viewport.w,
-      y: viewport.y + clamp01((e.clientY - r.top) / r.height) * viewport.h,
-    };
-  };
+  const pagePoint = useCallback(
+    (e: { clientX: number; clientY: number }): Point => {
+      const el = svgRef.current;
+      if (!el) return { x: 0, y: 0 };
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return { x: 0, y: 0 };
+      // Screen fractions map back into page space, so the same layer works over a crop.
+      return {
+        x: viewport.x + clamp01((e.clientX - r.left) / r.width) * viewport.w,
+        y: viewport.y + clamp01((e.clientY - r.top) / r.height) * viewport.h,
+      };
+    },
+    [viewport],
+  );
 
   const createAnnotation = (
     kind: AnnotationKind,
@@ -642,7 +645,7 @@ export function AnnotationLayer({
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
     };
-  }, [moving, onChange]);
+  }, [moving, onChange, pagePoint]);
 
   const commitText = () => {
     const edit = textEdit;

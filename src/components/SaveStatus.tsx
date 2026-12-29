@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../api';
 import type { ProjectLinkStatus } from '../api';
+import type { ProjectActions } from '../types';
 import { formatBytes, formatDate, useI18n } from '../i18n';
 import { saveProjectCopy } from '../lib/projectCopy';
 
@@ -11,7 +12,7 @@ type Props = {
   saveMode: 'auto' | 'confirm';
   readOnly?: boolean;
   /** Flush the current page first so "write back now" includes the latest edits. */
-  onSavePage: () => Promise<void>;
+  prepareProject: ProjectActions['prepare'];
 };
 
 type Tone = 'saved' | 'dirty' | 'queued' | 'busy' | 'failed';
@@ -65,7 +66,7 @@ const INFO: CSSProperties = {
  * Top-bar save chip: shows the page save state at a glance and opens a panel with
  * the write-back status of the linked .mnproj (target, last write, queue, errors).
  */
-export function SaveStatus({ dirty, saving, saveMode, readOnly = false, onSavePage }: Props) {
+export function SaveStatus({ dirty, saving, saveMode, readOnly = false, prepareProject }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<ProjectLinkStatus | null>(null);
@@ -116,7 +117,10 @@ export function SaveStatus({ dirty, saving, saveMode, readOnly = false, onSavePa
     setNotice(null);
     try {
       // Unflushed page edits would otherwise be missing from the archive.
-      if (dirty) await onSavePage();
+      if (!(await prepareProject('save'))) {
+        setNotice({ kind: 'error', text: t('app.saveUnsaved') });
+        return;
+      }
       const res = await api.saveProjectFile();
       setLink(res.link);
       setNotice(
@@ -136,13 +140,17 @@ export function SaveStatus({ dirty, saving, saveMode, readOnly = false, onSavePa
     } finally {
       setBusy(null);
     }
-  }, [dirty, link?.linked, onSavePage, readOnly, refresh, t]);
+  }, [link?.linked, prepareProject, readOnly, refresh, t]);
 
   /** Guidance when nothing is linked: keep a standalone copy without touching any file. */
   const saveAs = useCallback(async () => {
     const suggested = link?.name || `komayomi-${new Date().toISOString().slice(0, 10)}`;
     setBusy('saveAs');
     setNotice(null);
+    if (!(await prepareProject('copy'))) {
+      setBusy(null);
+      return;
+    }
     const out = await saveProjectCopy({ title: t('file.saveAsTitle'), suggestedName: suggested });
     setBusy(null);
     if (out.kind === 'canceled') return;
@@ -153,7 +161,7 @@ export function SaveStatus({ dirty, saving, saveMode, readOnly = false, onSavePa
     } else {
       setNotice({ kind: 'error', text: `${t('file.saveAsFailed')}: ${out.message}` });
     }
-  }, [link?.name, t]);
+  }, [link?.name, prepareProject, t]);
 
   const tone: Tone =
     saving || busy === 'save'
