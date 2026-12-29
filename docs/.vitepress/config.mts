@@ -661,7 +661,7 @@ const zhTheme = {
 
 const jaTheme = {
   selectText: '言語',
-  siteTitle: 'KomaYomi（格读）ドキュメント',
+  siteTitle: 'KomaYomi（格读） ドキュメント',
   nav: [
     {
       text: 'ガイド',

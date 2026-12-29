@@ -93,15 +93,45 @@ body {
   font-size: 18px;
 }
 
-/* Keep social icons in the navbar on tablet widths instead of hiding them
-   inside the "..." menu; hide the duplicate entry inside that menu. */
-@media (min-width: 768px) {
+/* Give translated titles two lines before they push search or the menu off screen. */
+.VPNavBar .container > .title {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.VPNavBarTitle .title > span {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+@media (max-width: 440px), (min-width: 768px) {
+  .VPNavBarTitle .title {
+    font-size: 16px;
+  }
+}
+
+/* On tablets the search button keeps its accessible name. Social links remain
+   in VitePress's extra menu until the full row fits. */
+@media (min-width: 768px) and (max-width: 1159px) {
+  .VPNav .VPNavBarSearch {
+    padding-left: 10px;
+  }
+
+  .VPNav .DocSearch-Button-Placeholder,
+  .VPNav .DocSearch-Button-Keys {
+    display: none;
+  }
+}
+
+@media (min-width: 1160px) {
   .VPNav .VPNavBarSocialLinks {
     display: flex !important;
   }
 }
 
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 1160px) and (max-width: 1279px) {
   .VPNavBarExtra .item.social-links {
     display: none !important;
   }
