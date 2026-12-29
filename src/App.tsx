@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { CrumbNav } from './components/CrumbNav';
+import { BookmarkDialog, BookmarkIcon } from './components/BookmarkDialog';
+import { useBookmarks } from './hooks/useBookmarks';
+import { bookmarkKey, createBookmark } from './lib/bookmarks';
+import type { Bookmark } from './lib/bookmarks';
+import { adjacentReadablePage } from './lib/readingOrder';
 import { PanelsTab } from './components/PanelsTab';
 import { CompareTab } from './components/CompareTab';
 import { OriginalTab } from './components/OriginalTab';
@@ -123,7 +128,7 @@ export default function App() {
   const [undoPanelOpen, setUndoPanelOpen] = useState(false);
   /** Full-screen image viewer shared by the compare, detail and original views. */
   const [zoomView, setZoomView] = useState<{ items: ZoomImageItem[]; index: number } | null>(null);
-  const [pendingPanel, setPendingPanel] = useState<string | null>(null);
+  const [pendingPanel, setPendingPanel] = useState<{ pageKey: string; id: string } | null>(null);
   /** Panel to focus at the edge of the next page (cross-page ‹ › navigation). */
   const [pendingEdge, setPendingEdge] = useState<{ sel: Selection; edge: 'first' | 'last' } | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(readThemeMode);
@@ -532,29 +537,62 @@ export default function App() {
   const primaryId = selected[selected.length - 1];
   const primaryPanel = doc?.panels.find((p) => p.id === primaryId) ?? null;
   const primaryIndex = primaryPanel ? ordered.findIndex((p) => p.id === primaryPanel.id) : -1;
+  const {
+    marks,
+    ready: marksReady,
+    open: marksOpen,
+    setOpen: setMarksOpen,
+    temporary,
+    notice,
+    notify,
+    toggle,
+    update,
+  } = useBookmarks(library?.root ?? '');
+  const pageMark = useMemo(
+    () => (doc && sel && selectionKey(doc) === selectionKey(sel) ? createBookmark(sel) : null),
+    [sel, doc],
+  );
+  const panelMark = useMemo(() => {
+    if (!pageMark || view === 'original') return null;
+    const index = detailPanel ? ordered.findIndex((p) => p.id === detailPanel) : primaryIndex;
+    return index < 0 ? null : createBookmark(pageMark, ordered[index].id, index + 1);
+  }, [pageMark, view, detailPanel, ordered, primaryIndex]);
+  const activeMark = panelMark ?? pageMark;
+  const marked = activeMark && marks.some((m) => bookmarkKey(m) === bookmarkKey(activeMark));
   const panelLabel =
     primaryIndex >= 0 ? t('format.panel', { number: formatNumber(primaryIndex + 1) }) : t('notes.thisPanel');
 
-  // Notes-overview jump: switch page first, then select the target panel once panels load,
-  // so the "prune invalid selection" effect cannot swallow the selection.
+  // Panel ids such as p1 recur across pages. Never consume a jump on the outgoing page.
   useEffect(() => {
-    if (!doc || !pendingPanel) return;
-    if (doc.panels.some((p) => p.id === pendingPanel)) {
-      setSelected([pendingPanel]);
+    if (!pendingPanel) return;
+    if (!sel || selectionKey(sel) !== pendingPanel.pageKey || pageState.error) {
       setPendingPanel(null);
+      return;
     }
-  }, [doc, pendingPanel]);
+    if (!doc || selectionKey(doc) !== pendingPanel.pageKey) return;
+    if (doc.panels.some((p) => p.id === pendingPanel.id)) setSelected([pendingPanel.id]);
+    else notify(t('marks.panelGone'));
+    setPendingPanel(null);
+  }, [doc, sel, pendingPanel, pageState.error, notify, t]);
 
   const jumpTo = useCallback(
-    (sel2: Selection, panelId: string | null) => {
-      void confirmLeave().then((ok) => {
-        if (!ok) return;
-        setSel(sel2);
-        setPendingPanel(panelId);
-        if (panelId) setView('compare');
-      });
+    async (target: Selection, panelId: string | null, fromBookmark = false) => {
+      if (fromBookmark && noteEdit?.draft.trim() && !window.confirm(t('marks.leaveDraft'))) return;
+      if (!(await confirmLeave())) return;
+      const { volume, chapter, pageIndex } = target;
+      const key = selectionKey(target);
+      setSel((prev) => (prev && selectionKey(prev) === key ? prev : { volume, chapter, pageIndex }));
+      setSelected([]);
+      setPendingPanel(panelId ? { pageKey: key, id: panelId } : null);
+      if (panelId) setView('compare');
+      if (fromBookmark) {
+        setMarksOpen(false);
+        if (!panelId) setView('original');
+        if (window.innerWidth <= 1024) setSidebarOpen(false);
+        if (window.innerWidth <= 1180) setNotesOpen(false);
+      }
     },
-    [confirmLeave],
+    [confirmLeave, noteEdit, setMarksOpen, t],
   );
 
   /** Open the panel detail view; the URL gains a `panel/<id>` segment so it can be shared. */
@@ -618,32 +656,7 @@ export default function App() {
   };
 
   /** Next page in reading order (crossing chapter boundaries), or null at the very start/end. */
-  const adjacentSelection = useCallback(
-    (delta: number): Selection | null => {
-      if (!library || !sel) return null;
-      const vol = library.volumes.find((v) => v.id === sel.volume);
-      if (!vol) return null;
-      const ci = vol.chapters.findIndex((c) => c.chapter === sel.chapter);
-      const chapter = vol.chapters[ci];
-      if (!chapter) return null;
-      // Pages excluded by preprocessing are skipped in both directions.
-      const body = chapter.pages.filter((p) => !p.excluded);
-      const position = body.findIndex((p) => p.index === sel.pageIndex);
-      const nextPosition = position + delta;
-      if (position >= 0 && nextPosition >= 0 && nextPosition < body.length) {
-        return { ...sel, pageIndex: body[nextPosition].index };
-      }
-      const nextChapter = vol.chapters[ci + (delta > 0 ? 1 : -1)];
-      const nextBody = nextChapter?.pages.filter((p) => !p.excluded) ?? [];
-      if (!nextChapter || !nextBody.length) return null;
-      return {
-        volume: sel.volume,
-        chapter: nextChapter.chapter,
-        pageIndex: delta > 0 ? nextBody[0].index : nextBody[nextBody.length - 1].index,
-      };
-    },
-    [library, sel],
-  );
+  const adjacentSelection = useCallback((delta: number) => adjacentReadablePage(library, sel, delta), [library, sel]);
 
   const goPage = useCallback(
     (delta: number) => {
@@ -762,11 +775,16 @@ export default function App() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return;
       // A modal owns the keyboard while it is open: undo, export, view switches and
       // page turns must not fire behind it. Dialogs handle their own keys.
-      if (isModalOpen()) return;
+      if (isModalOpen() || e.defaultPrevented || e.isComposing) return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        if (e.repeat || !marksReady) return;
+        if (e.shiftKey) {
+          if (!detailPanel) setMarksOpen(true);
+        } else if (activeMark) toggle(activeMark);
+        return;
+      }
       // The detail view owns keyboard navigation while it is open; page turns stay off.
       if (detailPanel) return;
-      // Handled lower in the tree (panel nudging, dialogs) — do not page-turn on top of it.
-      if (e.defaultPrevented) return;
       // Escape leaves reading mode; dialogs and the detail view keep their own Esc.
       if (readingMode && e.key === 'Escape') {
         e.preventDefault();
@@ -837,6 +855,10 @@ export default function App() {
     setReadingModePersisted,
     readOnly,
     flashUndoHint,
+    activeMark,
+    marksReady,
+    setMarksOpen,
+    toggle,
   ]);
 
   // Library-wide language order; the runtime list grows with whatever the scan finds.
@@ -854,6 +876,20 @@ export default function App() {
     return volume?.languages?.length ? volume.languages : allLangs;
   }, [allLangs, library, sel]);
   const missingLangs = expectedLangs.filter((l) => !pageLangs.includes(l));
+  const openBookmarks = (
+    <button
+      type="button"
+      className={`btn icon marks-trigger${marked ? ' on' : ''}`}
+      onClick={() => setMarksOpen(true)}
+      disabled={!marksReady}
+      title={t('marks.open')}
+      aria-label={t('marks.open')}
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Shift+B"
+    >
+      <BookmarkIcon filled={!!marked} />
+    </button>
+  );
 
   return (
     <div
@@ -964,6 +1000,7 @@ export default function App() {
         </div>
 
         <div className="tb-right">
+          {openBookmarks}
           {doc && (
             <select
               className="tb-select wide"
@@ -1207,6 +1244,22 @@ export default function App() {
                 onUndo={pageState.undo}
                 onRedo={pageState.redo}
                 detailPanel={detailPanel}
+                detailBookmark={
+                  panelMark && (
+                    <button
+                      type="button"
+                      className={`btn icon${marked ? ' on' : ''}`}
+                      aria-pressed={!!marked}
+                      aria-keyshortcuts="B"
+                      disabled={!marksReady}
+                      title={t('marks.toggle')}
+                      aria-label={t('marks.toggle')}
+                      onClick={() => toggle(panelMark)}
+                    >
+                      <BookmarkIcon filled={!!marked} />
+                    </button>
+                  )
+                }
                 onOpenDetail={openDetail}
                 onCloseDetail={closeDetail}
                 onStepPage={goPanelEdge}
@@ -1262,6 +1315,7 @@ export default function App() {
           Hidden while the panel detail owns the screen (it has its own nav bar). */}
       {readingMode && doc && !detailPanel && (
         <div className="reading-nav">
+          {openBookmarks}
           <button
             type="button"
             onClick={() => goPage(-1)}
@@ -1302,7 +1356,28 @@ export default function App() {
         </div>
       )}
 
-      {readingMode && readingHint && (
+      {marksOpen && marksReady && library && (
+        <BookmarkDialog
+          library={library}
+          marks={marks}
+          temporary={temporary}
+          pageMark={pageMark}
+          panelMark={panelMark}
+          doc={doc}
+          page={page}
+          preferredLang={langs[0] ?? 'ja'}
+          onToggle={(mark) => toggle(mark, false)}
+          onUpdate={update}
+          onJump={(mark: Bookmark) => void jumpTo(mark, mark.panelId, true)}
+          onClose={() => setMarksOpen(false)}
+        />
+      )}
+      {notice && !marksOpen && (
+        <div className="reading-toast marks-toast" role="status">
+          {notice}
+        </div>
+      )}
+      {readingMode && readingHint && !notice && (
         <div className="reading-toast" role="status">
           {t(navigator.maxTouchPoints > 0 ? 'reading.exitHintTouch' : 'reading.exitHint')}
         </div>
@@ -1434,6 +1509,14 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
                 <Kbd>N</Kbd>
               </dt>
               <dd>{t('app.help.toggleNotes')}</dd>
+              <dt>
+                <Kbd>B</Kbd>
+              </dt>
+              <dd>{t('marks.shortcut')}</dd>
+              <dt>
+                <Kbd>Shift</Kbd> + <Kbd>B</Kbd>
+              </dt>
+              <dd>{t('marks.title')}</dd>
               <dt>
                 <Kbd>R</Kbd>
               </dt>

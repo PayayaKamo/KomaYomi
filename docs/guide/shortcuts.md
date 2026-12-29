@@ -18,6 +18,8 @@ Shortcuts are scattered across the library, the workbench, the compare reader an
 | `O` | Switch to the original-page view. |
 | `S` | Show or hide the library sidebar. |
 | `N` | Show or hide the notes column. |
+| `B` | Toggle the bookmark on the selected panel or the panel open in detail. With no selection or in Original view, bookmark the whole page. |
+| `Shift+B` | Open [Bookmarks and review](/guide/compare#bookmarks-and-review) outside panel detail. |
 | `E` | Open the export dialog (when a page is open). |
 | `R` | Enter or leave focus mode. |
 | `Esc` | Leave focus mode (when no dialog is open). |

@@ -5,6 +5,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { createBookmarkHandlers } = require('./bookmarks.cjs');
 
 const PRODUCT_NAME = 'KomaYomi';
 
@@ -178,7 +179,12 @@ async function createWindow() {
     }
   });
 
-  await win.loadURL(`http://127.0.0.1:${started.port}/`);
+  const origin = new URL(`http://127.0.0.1:${started.port}/`).origin;
+  const bookmarks = createBookmarkHandlers(app.getPath('userData'), win.webContents, origin);
+  ipcMain.handle('read-bookmarks', bookmarks.read);
+  ipcMain.handle('write-bookmarks', bookmarks.write);
+
+  await win.loadURL(`${origin}/`);
 
   // Smoke test: with MANGA_SMOKE=<ms>, capture a screenshot and quit automatically.
   const smoke = Number(process.env.MANGA_SMOKE);

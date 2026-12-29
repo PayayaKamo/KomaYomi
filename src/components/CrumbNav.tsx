@@ -4,6 +4,7 @@ import type { Library, ReadingDirection } from '../types';
 import { SINGLE_CHAPTER, isRightToLeft, isVerticalReading } from '../types';
 import type { Selection } from '../hooks/usePage';
 import { useI18n } from '../i18n';
+import { adjacentReadablePage, hasReadablePages, volumeDestination } from '../lib/readingOrder';
 import { volumeLabel as volumeLabelOf } from '../lib/volumeLabel';
 
 type Props = {
@@ -43,8 +44,8 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
 
   const volume = library?.volumes.find((v) => v.id === selection.volume) ?? null;
   const chapter = volume?.chapters.find((c) => c.chapter === selection.chapter) ?? null;
-  const volumeItems = library?.volumes ?? [];
-  const chapterItems = volume?.chapters ?? [];
+  const volumeItems = useMemo(() => library?.volumes.filter((v) => v.chapters.some(hasReadablePages)) ?? [], [library]);
+  const chapterItems = useMemo(() => volume?.chapters.filter(hasReadablePages) ?? [], [volume]);
   // Preprocessing exclusions are not part of the reading body, so paging counts skip them.
   const bodyPages = useMemo(() => chapter?.pages.filter((p) => !p.excluded) ?? [], [chapter]);
   const pageCount = bodyPages.length;
@@ -132,23 +133,14 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
 
   const pickVolume = (id: string) => {
     setOpen(null);
-    if (!library) return;
-    const target = library.volumes.find((v) => v.id === id);
+    const target = volumeItems.find((v) => v.id === id);
     if (!target) return;
     if (id === selection.volume) {
       volumeBtnRef.current?.focus();
       return;
     }
-    // Keep the current chapter/page when the new volume has the same chapter name.
-    const next = target.chapters.find((c) => c.chapter === selection.chapter) ?? target.chapters[0];
-    if (!next) return;
-    const pageIndex =
-      next.chapter === selection.chapter
-        ? (next.pages.filter((p) => !p.excluded).find((p) => p.index === selection.pageIndex)?.index ??
-          next.pages.find((p) => !p.excluded)?.index ??
-          0)
-        : (next.pages.find((p) => !p.excluded)?.index ?? 0);
-    onOpen({ volume: id, chapter: next.chapter, pageIndex });
+    const next = volumeDestination(target, selection);
+    if (next) onOpen(next);
   };
 
   const pickChapter = (name: string) => {
@@ -157,9 +149,8 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
       chapterBtnRef.current?.focus();
       return;
     }
-    const target = chapterItems.find((c) => c.chapter === name);
-    if (!target) return;
-    onOpen({ volume: selection.volume, chapter: name, pageIndex: target.pages.find((p) => !p.excluded)?.index ?? 0 });
+    const page = chapterItems.find((c) => c.chapter === name)?.pages.find((p) => !p.excluded);
+    if (page) onOpen({ volume: selection.volume, chapter: name, pageIndex: page.index });
   };
 
   const pickPage = (index: number) => {
@@ -250,13 +241,8 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
   // Vertical directions read downward, so the pager shows prev/next in reading order.
   const vertical = isVerticalReading(direction);
   const nextOnLeft = !vertical && isRightToLeft(direction);
-  // Match the [ / ] shortcuts: a chapter edge only ends the run when the neighbouring
-  // chapter has no body pages either.
-  const previousChapter = chapterIndex > 0 ? chapterItems[chapterIndex - 1] : null;
-  const nextChapter =
-    chapterIndex >= 0 && chapterIndex < chapterItems.length - 1 ? chapterItems[chapterIndex + 1] : null;
-  const prevDisabled = pageCount === 0 || (pagePosition <= 1 && !previousChapter?.pages.some((p) => !p.excluded));
-  const nextDisabled = pageCount === 0 || (pagePosition >= pageCount && !nextChapter?.pages.some((p) => !p.excluded));
+  const prevDisabled = !adjacentReadablePage(library, selection, -1);
+  const nextDisabled = !adjacentReadablePage(library, selection, 1);
   const prevButton = (
     <button
       type="button"
@@ -286,6 +272,7 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
         <button
           ref={volumeBtnRef}
           type="button"
+          disabled={!volumeItems.length}
           className={`crumb-btn ${open === 'volume' ? 'on' : ''}`}
           aria-haspopup="listbox"
           aria-expanded={open === 'volume'}
@@ -342,6 +329,7 @@ export function CrumbNav({ library, selection, direction = 'rtl', onOpen, onStep
         <button
           ref={chapterBtnRef}
           type="button"
+          disabled={!chapterItems.length}
           className={`crumb-btn ${open === 'chapter' ? 'on' : ''}`}
           aria-haspopup="listbox"
           aria-expanded={open === 'chapter'}

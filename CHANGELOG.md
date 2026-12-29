@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Save whole pages and individual panels as personal bookmarks with `B`. Open the bookmark list with
+  `Shift+B` to name, search and revisit them, including in read-only mode.
+- Review bookmarked artwork with notes hidden, compare editions, and repeat missed items. The review
+  schedule stays in the local browser or desktop profile for each library.
+
+### Fixed
+
+- Page and panel navigation now skips empty chapters and chapters with no remaining readable pages.
+  A jump to a panel waits for the correct page even when two pages use the same panel ID.
+
 ## [1.2.0] - 2026-11-16
 
 ### Added

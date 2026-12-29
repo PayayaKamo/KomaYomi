@@ -207,8 +207,8 @@ code {
   display: none;
 }
 
-/* Below 1600 the extra actions fold into a menu, so every visible label keeps its full text. */
-@media (max-width: 1600px) {
+/* Keep room for the page controls and the bookmark button in every locale. */
+@media (max-width: 1830px) {
   .tb-more-wrap {
     position: relative;
     display: flex;
@@ -222,13 +222,16 @@ code {
     display: inline-flex;
   }
 
-  /* Let the crumb take the leftover width so labels never get cut mid-word. */
+  .tb-left {
+    gap: 6px;
+  }
+
   .tb-left .crumb {
     flex: 1 1 auto;
   }
 
   .crumb .crumb-field {
-    min-width: 76px;
+    min-width: 30px;
   }
 
   .tb-more-wrap.open .tb-extra {
@@ -249,7 +252,39 @@ code {
   }
 }
 
+@media (min-width: 1181px) and (max-width: 1399px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto max-content;
+    gap: 10px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1180px) {
+  :root {
+    --topbar-h: 88px;
+  }
+
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0 10px;
+  }
+
+  .tb-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 @media (max-width: 1280px) {
+  .file-btn-label,
+  .file-caret {
+    display: none;
+  }
+
+  .file-menu-btn {
+    padding: 0 9px;
+  }
+
   /* Not enough room left for the volume crumb; the chapter picker keeps the context. */
   .crumb-vol,
   .crumb-sep-vol {
@@ -4817,16 +4852,6 @@ body.pane-resizing * {
     padding: 0 10px;
   }
 
-  /* Tablets: the file menu keeps its icon only so the crumb keeps full labels. */
-  .file-btn-label,
-  .file-caret {
-    display: none;
-  }
-
-  .file-menu-btn {
-    padding: 0 9px;
-  }
-
   /* Tablets: drop the volume picker, the chapter picker still switches books. */
   .crumb-vol,
   .crumb-sep-vol {
@@ -4866,7 +4891,7 @@ body.pane-resizing * {
 /* Phone: compress the top bar and toolbars further */
 @media (max-width: 720px) {
   :root {
-    --topbar-h: 92px;
+    --topbar-h: 72px;
   }
 
   .topbar {
@@ -4880,9 +4905,15 @@ body.pane-resizing * {
   }
 
   .tb-left {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    gap: 4px;
     min-width: 0;
     overflow: hidden;
+  }
+
+  /* The mode switch in the second row already indicates read-only mode. */
+  .tb-left .ro-chip {
+    display: none;
   }
 
   .tb-right {
@@ -4919,13 +4950,13 @@ body.pane-resizing * {
     min-width: 0;
   }
 
-  .crumb-field {
-    min-width: 0;
+  .crumb .crumb-field {
+    min-width: 20px;
   }
 
   .crumb-vol,
   .crumb-ch {
-    max-width: 58px;
+    max-width: 94px;
   }
 
   .crumb-btn {
@@ -5005,6 +5036,13 @@ body.pane-resizing * {
 
   .export-preview-wrap {
     display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .topbar {
+    padding: 4px;
+    column-gap: 4px;
   }
 }
 

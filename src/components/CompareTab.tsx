@@ -80,6 +80,7 @@ type Props = {
   onRedo: () => void;
   /** Panel whose detail view is open, mirrored in the URL by the app shell. */
   detailPanel: string | null;
+  detailBookmark?: React.ReactNode;
   onOpenDetail: (panelId: string) => void;
   onCloseDetail: () => void;
   /** Panel navigation that ran past a page edge: load the neighbouring page (−1 / +1). */
@@ -265,6 +266,7 @@ export function CompareTab({
   onUndo,
   onRedo,
   detailPanel,
+  detailBookmark,
   onOpenDetail,
   onCloseDetail,
   onStepPage,
@@ -2546,6 +2548,7 @@ export function CompareTab({
           doc={doc}
           page={page}
           panel={detailTarget}
+          bookmark={detailBookmark}
           index={detailIndex}
           total={ordered.length}
           langs={activeLangs}
