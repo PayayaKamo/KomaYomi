@@ -10,7 +10,7 @@ type Gray = { width: number; height: number; data: Uint8Array };
 export type RgbaImage = { width: number; height: number; data: Uint8Array | Buffer };
 
 /** Detector version, written into every page JSON so stale results can be recognized after an algorithm upgrade. */
-export const DETECTOR_VERSION = 'xycut-1.3';
+export const DETECTOR_VERSION = 'xycut-1.4';
 
 /** Detect the real format from the file header (some assets named .png are actually JPEG). */
 export function sniffFormat(buf: Buffer): 'png' | 'jpeg' | 'webp' | 'unknown' {
@@ -311,18 +311,23 @@ function findLineCuts(
   const positions: number[] = [];
   const len = horizontal ? y1 - y0 : x1 - x0;
   const span = horizontal ? x1 - x0 : y1 - y0;
+  // A scratch can break an otherwise solid border into two short runs. Only
+  // tolerate tiny gaps across the entire span, not a gap per run in the artwork.
+  const maxMissing = Math.min(4, Math.floor(span * 0.01));
   for (let i = 0; i < len; i++) {
-    let best = 0;
+    let missing = 0;
     let cur = 0;
     for (let j = 0; j < span; j++) {
       const x = horizontal ? x0 + j : x0 + i;
       const y = horizontal ? y0 + i : y0 + j;
       if (dark(x, y)) {
-        cur++;
-        if (cur > best) best = cur;
-      } else cur = 0;
+        if (++cur >= minRun) break;
+      } else {
+        cur = 0;
+        missing++;
+      }
     }
-    if (best >= minRun) positions.push(i);
+    if (cur >= minRun || missing <= maxMissing) positions.push(i);
   }
   // Merge consecutive rows into one line and take its centre; overly thick runs are not borders.
   const cuts: number[] = [];

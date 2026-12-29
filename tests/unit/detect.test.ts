@@ -8,7 +8,16 @@ import {
   sortReadingOrder,
 } from '../../server/detect.ts';
 import { AppError } from '../../server/errors.ts';
-import { sidebarNotePage, solidJpeg, solidPng, threePanelPage } from '../helpers/fixtures.ts';
+import {
+  createCanvas,
+  encodePng,
+  fillPanel,
+  paintRect,
+  sidebarNotePage,
+  solidJpeg,
+  solidPng,
+  threePanelPage,
+} from '../helpers/fixtures.ts';
 
 describe('sniffFormat', () => {
   it('detects PNG, JPEG and WebP by magic bytes, not by extension', () => {
@@ -59,6 +68,48 @@ describe('decodeGray', () => {
 });
 
 describe('detectPanels', () => {
+  // A two-pixel gutter after downsampling forces the dark-border fallback.
+  function narrowPair(vertical: boolean, scale: number, scratch: number) {
+    const png = createCanvas((vertical ? 840 : 600) * scale, (vertical ? 600 : 840) * scale);
+    const rect = (x: number, y: number, w: number, h: number) =>
+      vertical
+        ? { x: y * scale, y: x * scale, w: h * scale, h: w * scale }
+        : { x: x * scale, y: y * scale, w: w * scale, h: h * scale };
+    for (const y of [20, 421]) fillPanel(png, rect(20, y, 560, 399), 210, 3 * scale);
+    if (scratch) paintRect(png, rect(300, 416, scratch, 8), 255);
+    return encodePng(png);
+  }
+
+  it.each([
+    { vertical: false, scale: 1, scratch: 1 },
+    { vertical: true, scale: 2, scratch: 4 },
+  ])(
+    'keeps both panels when a scan scratch breaks a narrow gutter (vertical=$vertical, scale=$scale)',
+    ({ vertical, scale, scratch }) => {
+      const clean = detectPanels(narrowPair(vertical, scale, 0), 'clean.png');
+      const damaged = detectPanels(narrowPair(vertical, scale, scratch), 'scratched.png');
+      expect(clean.panels).toHaveLength(2);
+      expect(damaged.meta.scale).toBe(scale);
+      expect(damaged.panels).toEqual(clean.panels);
+    },
+  );
+
+  it.each([
+    { span: 560, gap: 5 }, // More than four pixels.
+    { span: 200, gap: 3 }, // More than one percent.
+  ])('does not cut through artwork when only one line qualifies (span=$span)', ({ span, gap }) => {
+    const png = createCanvas(span + 40, 840);
+    fillPanel(png, { x: 20, y: 20, w: span, h: 800 });
+    for (const [y, width] of [
+      [260, 1],
+      [540, gap],
+    ]) {
+      paintRect(png, { x: 20, y, w: span, h: 3 }, 0);
+      paintRect(png, { x: 20 + span / 2, y, w: width, h: 3 }, 210);
+    }
+    expect(detectPanels(encodePng(png), 'artwork.png').panels).toHaveLength(1);
+  });
+
   it('splits a synthetic 3-panel page and orders panels right-to-left', () => {
     const result = detectPanels(threePanelPage(), 'page.png');
     expect(result.width).toBe(600);

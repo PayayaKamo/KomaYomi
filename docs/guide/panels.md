@@ -9,7 +9,7 @@ The panel workbench is where a page becomes structured data. Automatic detection
 
 ## The problem it solves
 
-Every later feature stands on panels: compare reading, panel-scoped notes, PNG panel export, HTML export. If the boxes are wrong, everything downstream inherits the mistake. Automatic detection handles most pages fine, but splash pages, spreads, edge strips and whatever the magazine decided to do that month always need a hand.
+Panel boundaries determine what you see in comparisons, panel notes and exports. Where the gutter is very narrow, the built-in detector looks for parallel dark borders. It can still separate two panels when a fine scratch breaks those lines. Check the boxes on splash pages, spreads and unusual layouts.
 
 ## The toolbar, control by control
 
@@ -23,7 +23,7 @@ Every later feature stands on panels: compare reading, panel-scoped notes, PNG p
 | Control | What it does | Notes |
 | --- | --- | --- |
 | **Base image** selector | Chooses which language's artwork is shown and used for detection. | Panel rectangles are shared by all languages on the page, so this only changes the picture you draw on. |
-| Detector chip | Shows the algorithm version that produced the current panels, e.g. `xycut-1.3`, `layout:<id>`, `plugin:<name>`. | `Legacy data` means the page JSON predates version tracking. |
+| Detector chip | Shows the algorithm version that produced the current panels, e.g. `xycut-1.4`, `layout:<id>`, `plugin:<name>`. | `Legacy data` means the page JSON predates version tracking. |
 | Status text | Shows whether the panels are *Auto*, *Template*, *Plugin* or *Manually edited*, plus the save count and the last edit summary. | This is an edit counter, not an audit log. |
 | **Auto split** | Runs detection on the base image and replaces the current panels. | Disabled while detection is running or when the page has no image. Re-running detection discards hand edits. |
 | **Add panel** | Adds a default panel near the centre of the page. | Faster alternative: double-click empty space. |

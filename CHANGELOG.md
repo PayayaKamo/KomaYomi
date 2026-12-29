@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The built-in panel detector (`xycut-1.4`) recognizes narrow gutters whose dark
+  borders are interrupted by small scan scratches.
+
 ## [1.2.0] - 2026-11-16
 
 ### Added
