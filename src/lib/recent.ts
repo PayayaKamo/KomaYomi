@@ -1,70 +1,69 @@
-/**
- * Recently opened pages, persisted in localStorage.
- *
- * Entries are keyed by volume + chapter so paging through a chapter updates one
- * row instead of filling the list. Entries whose volume/chapter no longer exists
- * in the library are kept (so the user can see and remove them) and flagged by
- * the File menu.
- */
+import type { Selection } from '../hooks/usePage';
+import type { Library } from '../types';
+import type { AppView } from './deepLink';
 
-const KEY = 'komayomi.recent-pages';
-/** The submenu scrolls, so the cap can be generous without stretching the File menu. */
 const LIMIT = 50;
+export const recentKey = (root: string) => 'komayomi.recent-pages:' + root;
 
-export type RecentPage = {
-  volume: string;
-  chapter: string;
-  pageIndex: number;
-  /** ISO timestamp of the last visit, so it can reuse the shared date formatter */
-  at: string;
-};
+export type Visit = Selection & { view: AppView; panelId?: string; overlay: boolean };
+export type RecentPage = Visit & { at: string };
 
-const isEntry = (value: unknown): value is RecentPage => {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.volume === 'string' &&
-    typeof v.chapter === 'string' &&
-    typeof v.pageIndex === 'number' &&
-    typeof v.at === 'string'
-  );
-};
+export function parseRecent(raw: string | null): RecentPage[] {
+  if (!raw) return [];
+  const rows: unknown = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error('Expected a list of recent pages');
+  const entries: RecentPage[] = [];
+  for (const item of rows) {
+    if (
+      !item ||
+      typeof item.volume !== 'string' ||
+      typeof item.chapter !== 'string' ||
+      !Number.isSafeInteger(item.pageIndex) ||
+      item.pageIndex < 0 ||
+      typeof item.at !== 'string' ||
+      !Number.isFinite(Date.parse(item.at))
+    )
+      continue;
+    if (entries.some((row) => row.volume === item.volume && row.chapter === item.chapter)) continue;
+    entries.push({
+      volume: item.volume,
+      chapter: item.chapter,
+      pageIndex: item.pageIndex,
+      at: item.at,
+      view: item.view === 'compare' || item.view === 'original' ? item.view : 'panels',
+      panelId: typeof item.panelId === 'string' && item.panelId && item.view !== 'original' ? item.panelId : undefined,
+      overlay: item.overlay === true,
+    });
+    if (entries.length === LIMIT) break;
+  }
+  return entries;
+}
 
-export function readRecent(): RecentPage[] {
+export function withoutChapter(list: RecentPage[], entry: Selection) {
+  return list.filter((row) => row.volume !== entry.volume || row.chapter !== entry.chapter);
+}
+
+export function recordVisit(list: RecentPage[], visit: Visit): RecentPage[] {
+  return [{ ...visit, at: new Date().toISOString() }, ...withoutChapter(list, visit)].slice(0, LIMIT);
+}
+
+export function canResume(library: Library | null, entry: Selection) {
+  const volume = library?.volumes.find((v) => v.id === entry.volume);
+  const chapter = volume?.chapters.find((c) => c.chapter === entry.chapter);
+  return !!chapter?.pages.some((page) => page.index === entry.pageIndex && !page.excluded);
+}
+
+export async function readRecent(root: string) {
+  if (window.mangaDesktop) return parseRecent(await window.mangaDesktop.readRecent(root));
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isEntry).slice(0, LIMIT) : [];
+    return parseRecent(localStorage.getItem(recentKey(root)));
   } catch {
     return [];
   }
 }
 
-function write(list: RecentPage[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, LIMIT)));
-  } catch {
-    /* private mode / quota: recents are best-effort */
-  }
-}
-
-export function pushRecent(entry: Omit<RecentPage, 'at'>): RecentPage[] {
-  const next = [
-    { ...entry, at: new Date().toISOString() },
-    ...readRecent().filter((item) => item.volume !== entry.volume || item.chapter !== entry.chapter),
-  ].slice(0, LIMIT);
-  write(next);
-  return next;
-}
-
-export function removeRecent(volume: string, chapter: string): RecentPage[] {
-  const next = readRecent().filter((item) => item.volume !== volume || item.chapter !== chapter);
-  write(next);
-  return next;
-}
-
-export function clearRecent(): RecentPage[] {
-  write([]);
-  return [];
+export async function writeRecent(root: string, list: RecentPage[]) {
+  const json = JSON.stringify(list);
+  if (window.mangaDesktop) return window.mangaDesktop.writeRecent(root, json);
+  localStorage.setItem(recentKey(root), json);
 }

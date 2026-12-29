@@ -112,7 +112,7 @@ KomaYomi 补的就是中间缺的那一层：
 - 应用内的图片格式转换。重命名与拆分已包含在[预处理](/zh/guide/preprocess)里；格式转换仍需在应用之外完成。
 - 更广泛的导入 / 导出往返自动化集成测试。
 
-另有独立的原生移动端应用 [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile)，支持 Android 与 iOS，鸿蒙 NEXT 目前是占位状态。它能打开 `.mnproj` 工程；0.2.1 版本改为由原生代码解包，导入大工程时不再卡住界面。
+想带到手机上读？转移工程前先看[各版本功能对照](/zh/guide/editions)。Android 和 iOS 可以编辑本地副本里的笔记。鸿蒙 NEXT 可打开打包工程，查看笔记、收藏分格和看图复习。
 
 <figure class="shot">
   <img src="/assets/screenshots/mobile-narrow.webp" alt="窄窗口中的对照阅读，各语言栏纵向堆叠">

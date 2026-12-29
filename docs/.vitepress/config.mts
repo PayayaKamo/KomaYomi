@@ -352,6 +352,7 @@ const enSidebar = [
     text: 'Guide',
     items: [
       { text: 'Introduction', link: '/guide/introduction' },
+      { text: 'Compare Editions', link: '/guide/editions' },
       { text: 'Install & Run', link: '/guide/installation' },
       { text: 'Library & Import', link: '/guide/gallery' },
       { text: 'Prepare & Rename', link: '/guide/preprocess' },
@@ -397,6 +398,7 @@ const zhSidebar = [
     text: '使用指南',
     items: [
       { text: '项目介绍', link: '/zh/guide/introduction' },
+      { text: '各版本功能对照', link: '/zh/guide/editions' },
       { text: '安装与运行', link: '/zh/guide/installation' },
       { text: '图库与导入', link: '/zh/guide/gallery' },
       { text: '预处理与重命名', link: '/zh/guide/preprocess' },
@@ -442,6 +444,7 @@ const jaSidebar = [
     text: 'ガイド',
     items: [
       { text: 'はじめに', link: '/ja/guide/introduction' },
+      { text: 'エディション別の機能比較', link: '/ja/guide/editions' },
       { text: 'インストールと起動', link: '/ja/guide/installation' },
       { text: 'ライブラリと取り込み', link: '/ja/guide/gallery' },
       { text: '画像の前処理と名前変更', link: '/ja/guide/preprocess' },
@@ -490,6 +493,7 @@ const enTheme = {
       text: 'Guide',
       items: [
         { text: 'Introduction', link: '/guide/introduction' },
+        { text: 'Compare Editions', link: '/guide/editions' },
         { text: 'Install & Run', link: '/guide/installation' },
         { text: 'Library & Import', link: '/guide/gallery' },
         { text: 'Prepare & Rename', link: '/guide/preprocess' },
@@ -576,6 +580,7 @@ const zhTheme = {
       text: '使用指南',
       items: [
         { text: '项目介绍', link: '/zh/guide/introduction' },
+        { text: '各版本功能对照', link: '/zh/guide/editions' },
         { text: '安装与运行', link: '/zh/guide/installation' },
         { text: '图库与导入', link: '/zh/guide/gallery' },
         { text: '预处理与重命名', link: '/zh/guide/preprocess' },
@@ -662,6 +667,7 @@ const jaTheme = {
       text: 'ガイド',
       items: [
         { text: 'はじめに', link: '/ja/guide/introduction' },
+        { text: 'エディション別の機能比較', link: '/ja/guide/editions' },
         { text: 'インストールと起動', link: '/ja/guide/installation' },
         { text: 'ライブラリと取り込み', link: '/ja/guide/gallery' },
         { text: '画像の前処理と名前変更', link: '/ja/guide/preprocess' },

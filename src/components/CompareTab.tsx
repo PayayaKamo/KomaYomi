@@ -80,6 +80,7 @@ type Props = {
   onRedo: () => void;
   /** Panel whose detail view is open, mirrored in the URL by the app shell. */
   detailPanel: string | null;
+  detailBookmark?: React.ReactNode;
   onOpenDetail: (panelId: string) => void;
   onCloseDetail: () => void;
   /** Panel navigation that ran past a page edge: load the neighbouring page (−1 / +1). */
@@ -265,6 +266,7 @@ export function CompareTab({
   onUndo,
   onRedo,
   detailPanel,
+  detailBookmark,
   onOpenDetail,
   onCloseDetail,
   onStepPage,
@@ -1686,71 +1688,72 @@ export function CompareTab({
                 {t('compare.overlay')}
               </button>
             </div>
-            {overlay && (
-              <>
-                <label className="tb-check">
-                  <input type="checkbox" checked={blend} onChange={(e) => setBlend(e.target.checked)} />
-                  {t('compare.multiply')}
-                </label>
-                <span className="muted tiny">{t('compare.alignTarget')}</span>
-                <div className="lang-chips">
-                  {activeLangs.map((l) => (
-                    <button
-                      type="button"
-                      key={l}
-                      className={`lang-chip ${dragLang === l ? 'on' : ''}`}
-                      onClick={() => setDragLang(l)}
-                    >
-                      {langShort(l)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
           </div>
 
-          <div className="tb-group align-mode">
-            <span className="tb-label">{t('compare.align')}</span>
-            <select
-              className={`tb-select mode mode-${mode}`}
-              value={mode}
-              onChange={(e) => changeMode(e.target.value as AlignMode)}
-              title={t(ALIGN_HINT_KEY[mode])}
-            >
-              {ALIGN_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {alignModeLabel(m)}
-                </option>
-              ))}
-            </select>
-            {mode === 'grid' && (
-              <select
-                className="tb-select"
-                value={doc.gridStep ?? 1}
-                onChange={(e) => mutate((d) => ({ ...d, gridStep: Number(e.target.value) }))}
-                title={t('compare.snapStep')}
-              >
-                {[0.5, 1, 2, 5].map((s) => (
-                  <option key={s} value={s}>
-                    {s}%
-                  </option>
-                ))}
-              </select>
-            )}
-            <button
-              type="button"
-              className={`btn icon tiny ${alignOpen ? 'on' : ''}`}
-              onClick={() => setAlignOpen((v) => !v)}
-              title={t('compare.alignSettingsTitle')}
-              aria-label={t('compare.alignSettingsTitle')}
-            >
-              ⚙
-            </button>
-          </div>
-
-          {/* Mask and drag scope fold into "more" when the row gets tight. */}
+          {/* Fold secondary controls according to the width left between the side panes. */}
           <div className="tb-more-panel" id="tb-more-panel" role="group" aria-label={t('toolbar.more')}>
             <div className="tb-more-groups">
+              {overlay && (
+                <div className="tb-group">
+                  <label className="tb-check">
+                    <input type="checkbox" checked={blend} onChange={(e) => setBlend(e.target.checked)} />
+                    {t('compare.multiply')}
+                  </label>
+                  <span className="muted tiny">{t('compare.alignTarget')}</span>
+                  <div className="lang-chips">
+                    {activeLangs.map((l) => (
+                      <button
+                        type="button"
+                        key={l}
+                        className={`lang-chip ${dragLang === l ? 'on' : ''}`}
+                        onClick={() => setDragLang(l)}
+                      >
+                        {langShort(l)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="tb-group align-mode">
+                <span className="tb-label">{t('compare.align')}</span>
+                <select
+                  className={`tb-select mode mode-${mode}`}
+                  value={mode}
+                  onChange={(e) => changeMode(e.target.value as AlignMode)}
+                  title={t(ALIGN_HINT_KEY[mode])}
+                >
+                  {ALIGN_MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {alignModeLabel(m)}
+                    </option>
+                  ))}
+                </select>
+                {mode === 'grid' && (
+                  <select
+                    className="tb-select"
+                    value={doc.gridStep ?? 1}
+                    onChange={(e) => mutate((d) => ({ ...d, gridStep: Number(e.target.value) }))}
+                    title={t('compare.snapStep')}
+                  >
+                    {[0.5, 1, 2, 5].map((s) => (
+                      <option key={s} value={s}>
+                        {s}%
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  className={`btn icon tiny ${alignOpen ? 'on' : ''}`}
+                  onClick={() => setAlignOpen((v) => !v)}
+                  title={t('compare.alignSettingsTitle')}
+                  aria-label={t('compare.alignSettingsTitle')}
+                >
+                  ⚙
+                </button>
+              </div>
+
               <div className="tb-group mask-group">
                 <span className="tb-label">{t('compare.mask')}</span>
                 <button
@@ -2546,6 +2549,7 @@ export function CompareTab({
           doc={doc}
           page={page}
           panel={detailTarget}
+          bookmark={detailBookmark}
           index={detailIndex}
           total={ordered.length}
           langs={activeLangs}

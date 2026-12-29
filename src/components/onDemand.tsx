@@ -69,6 +69,7 @@ function dialog<P extends Dialog>(load: () => Promise<ComponentType<P>>) {
 export const PanelsTab = onDemand(() => import('./PanelsTab').then((m) => m.PanelsTab));
 export const CompareTab = onDemand(() => import('./CompareTab').then((m) => m.CompareTab));
 export const OriginalTab = onDemand(() => import('./OriginalTab').then((m) => m.OriginalTab));
+export const BookmarkDialog = dialog(() => import('./BookmarkDialog').then((m) => m.BookmarkDialog));
 export const ExportDialog = dialog(() => import('./ExportDialog').then((m) => m.ExportDialog));
 export const SettingsDialog = dialog(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 export const PageHistoryDialog = dialog(() => import('./PageHistoryDialog').then((m) => m.PageHistoryDialog));

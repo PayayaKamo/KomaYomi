@@ -5,7 +5,8 @@ import type { Selection } from '../hooks/usePage';
 import { formatBytes, formatDate, useI18n } from '../i18n';
 import { api } from '../api';
 import type { ProjectLinkStatus } from '../api';
-import { clearRecent, pushRecent, readRecent, removeRecent } from '../lib/recent';
+import { canResume } from '../lib/recent';
+import type { useRecent } from '../hooks/useRecent';
 import { saveProjectCopy } from '../lib/projectCopy';
 import { volumeLabel as volumeLabelOf } from '../lib/volumeLabel';
 import type { RecentPage } from '../lib/recent';
@@ -20,7 +21,8 @@ type Props = {
   /** Request from the welcome screen: open one of the file dialogs without opening the menu. */
   intent?: 'library' | 'add' | 'project' | null;
   onIntentHandled?: () => void;
-  onOpenSelection: (selection: Selection) => void;
+  historyList: ReturnType<typeof useRecent>;
+  onResume: (entry: RecentPage) => void;
   onReloadLibrary: () => void;
   onExport: () => void;
   onSave: () => void;
@@ -44,7 +46,8 @@ export function FileMenu({
   hasDoc,
   intent = null,
   onIntentHandled,
-  onOpenSelection,
+  historyList,
+  onResume,
   onReloadLibrary,
   onExport,
   onSave,
@@ -52,7 +55,7 @@ export function FileMenu({
 }: Props) {
   const { t, formatNumber: fmt } = useI18n();
   const [open, setOpen] = useState(false);
-  const [recent, setRecent] = useState<RecentPage[]>([]);
+  const { recent } = historyList;
   // "Recent" is a flyout submenu so a long list cannot stretch the File menu.
   const [recentOpen, setRecentOpen] = useState(false);
   const [subPos, setSubPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -146,10 +149,8 @@ export function FileMenu({
     }
   }, [link?.name, readOnly, project, t]);
 
-  // Refresh the list every time the menu is opened so external tab changes show up.
   useEffect(() => {
     if (open) {
-      setRecent(readRecent());
       setNotice(null);
       void refreshLink();
     } else setRecentMenu(false);
@@ -218,13 +219,9 @@ export function FileMenu({
 
   const resolve = (entry: RecentPage) => {
     const volume = library?.volumes.find((v) => v.id === entry.volume);
-    const chapter = volume?.chapters.find((c) => c.chapter === entry.chapter);
-    const pageCount = chapter?.pages.length ?? 0;
     return {
-      missing: !volume || !chapter || pageCount === 0,
+      missing: !canResume(library, entry),
       title: volume ? volumeLabelOf(volume) : entry.volume,
-      pageIndex: Math.min(Math.max(0, entry.pageIndex), Math.max(0, pageCount - 1)),
-      pageCount,
     };
   };
 
@@ -232,12 +229,7 @@ export function FileMenu({
     const info = resolve(entry);
     if (info.missing) return;
     setOpen(false);
-    onOpenSelection({ volume: entry.volume, chapter: entry.chapter, pageIndex: info.pageIndex });
-    setRecent(pushRecent({ volume: entry.volume, chapter: entry.chapter, pageIndex: info.pageIndex }));
-  };
-
-  const dropRecent = (entry: RecentPage) => {
-    setRecent(removeRecent(entry.volume, entry.chapter));
+    onResume(entry);
   };
 
   /** Place the flyout next to its row, flipping left when the right edge is too close. */
@@ -454,13 +446,13 @@ export function FileMenu({
                                 {path}
                               </span>
                               <span className="file-recent-when">
-                                {t('format.page', { page: fmt(info.pageIndex + 1) })} · {formatDate(entry.at)}
+                                {t('format.page', { page: fmt(entry.pageIndex + 1) })} · {formatDate(entry.at)}
                               </span>
                             </button>
                             <button
                               type="button"
                               className="file-recent-remove"
-                              onClick={() => dropRecent(entry)}
+                              onClick={() => historyList.remove(entry)}
                               title={t('file.recentRemove')}
                               aria-label={t('file.recentRemove')}
                             >
@@ -477,7 +469,7 @@ export function FileMenu({
                     type="button"
                     className="file-clear block"
                     disabled={recent.length === 0}
-                    onClick={() => setRecent(clearRecent())}
+                    onClick={historyList.clear}
                   >
                     {t('file.recentClear')}
                   </button>

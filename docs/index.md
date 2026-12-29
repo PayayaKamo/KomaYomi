@@ -62,14 +62,14 @@ Anything marked <Badge type="warning" text="Planned" /> in this site is **not im
 
 ## The KomaYomi repositories
 
-This site documents the desktop edition. The same project ships in three other forms:
+This site focuses on Desktop. [Compare all four editions](/guide/editions) to choose a reader and see which changes travel with a project.
 
 - [KomaYomi](https://github.com/PayayaKamo/KomaYomi) — the full desktop edition (Electron plus a local server) that this documentation covers.
 - [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) — a browser-only build that opens `.mnproj` projects, reads, annotates and exports without a server.
-- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) — a React Native app for Android and iOS; HarmonyOS NEXT is a placeholder for now.
+- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) — the Android and iOS app and a separate HarmonyOS NEXT reader.
 - [KomaYomi-docs](https://github.com/PayayaKamo/KomaYomi-docs) — the generated build of this site, pushed by CI; edit the docs in the main repository instead.
 
-Projects use the same page JSON and the same `.mnproj` format across the editions, so work can move between them.
+For a project that all four editions can open, save a packaged `.mnproj` with the images included.
 
 ## Where to go next
 

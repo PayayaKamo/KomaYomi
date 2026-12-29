@@ -62,14 +62,14 @@ KomaYomi（格读）の現行版は **1.2.0** です。開発版では[単語帳
 
 ## KomaYomi の 4 つのリポジトリ
 
-このサイトが扱うのはデスクトップ完全版です。同じプロジェクトには他に 3 つの形態があります。
+このサイトでは主にデスクトップ版を扱います。端末を選ぶときや別の端末にデータを移すときは、[エディション別の機能比較](/ja/guide/editions)をご覧ください。
 
 - [KomaYomi](https://github.com/PayayaKamo/KomaYomi) — デスクトップ完全版（Electron とローカルサーバー）。このドキュメントの対象です。
 - [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) — ブラウザー専用版。`.mnproj` プロジェクトを開いて閲覧・注釈・エクスポートができ、サーバーは不要です。
-- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) — Android / iOS 向けの React Native アプリ。HarmonyOS NEXT は現在プレースホルダーのみです。
+- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) — Android / iOS 用アプリと、独立した HarmonyOS NEXT 用リーダーです。
 - [KomaYomi-docs](https://github.com/PayayaKamo/KomaYomi-docs) — このサイトのビルド成果物で、CI が push します。ドキュメントの編集はメインリポジトリで行ってください。
 
-各形態は同じページ JSON と `.mnproj` 形式を共有しており、作業内容は形態間で移せます。
+4 つの版で同じプロジェクトを開くには、画像を含むパッケージ形式の `.mnproj` で保存してください。
 
 ## 次に読む
 

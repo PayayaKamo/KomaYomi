@@ -9,6 +9,10 @@ declare global {
       pickProjectFile: (title?: string) => Promise<string | null>;
       /** Native save dialog for a "save as" copy; returns the chosen absolute path. */
       saveProjectFile: (title?: string, defaultName?: string) => Promise<string | null>;
+      readBookmarks: (root: string) => Promise<string | null>;
+      writeBookmarks: (root: string, json: string) => Promise<void>;
+      readRecent: (root: string) => Promise<string | null>;
+      writeRecent: (root: string, json: string) => Promise<void>;
       platform: string;
     };
   }

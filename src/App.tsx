@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { CrumbNav } from './components/CrumbNav';
+import { BookmarkIcon } from './components/BookmarkIcon';
+import { useBookmarks } from './hooks/useBookmarks';
+import { bookmarkKey, createBookmark } from './lib/bookmarks';
+import type { Bookmark } from './lib/bookmarks';
+import { adjacentReadablePage, firstReadablePage } from './lib/readingOrder';
 import {
+  BookmarkDialog,
   PanelsTab,
   CompareTab,
   OriginalTab,
@@ -26,7 +32,9 @@ import { useModalFocusGuard } from './hooks/useModalFocusGuard';
 import { isModalOpen } from './lib/modalOpen';
 import { api } from './api';
 import type { DemoStatus } from './api';
-import { pushRecent } from './lib/recent';
+import { canResume } from './lib/recent';
+import type { RecentPage } from './lib/recent';
+import { useRecent } from './hooks/useRecent';
 import { DEFAULT_LANGUAGES, READING_DIRECTIONS, isRightToLeft, isVerticalReading } from './types';
 import type { Lang, Library, NoteTypeDef, ProjectActions, ReadingDirection } from './types';
 import { langLabel, readingLabel, useI18n } from './i18n';
@@ -125,7 +133,7 @@ export default function App() {
   const [undoPanelOpen, setUndoPanelOpen] = useState(false);
   /** Full-screen image viewer shared by the compare, detail and original views. */
   const [zoomView, setZoomView] = useState<{ items: ZoomImageItem[]; index: number } | null>(null);
-  const [pendingPanel, setPendingPanel] = useState<string | null>(null);
+  const [pendingPanel, setPendingPanel] = useState<{ pageKey: string; id: string } | null>(null);
   /** Panel to focus at the edge of the next page (cross-page ‹ › navigation). */
   const [pendingEdge, setPendingEdge] = useState<{ sel: Selection; edge: 'first' | 'last' } | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(readThemeMode);
@@ -192,7 +200,8 @@ export default function App() {
       setSel(null);
       setSelected([]);
       setView('panels');
-      setSidebarOpen(true);
+      setSidebarOpen(window.innerWidth > 1024);
+      if (window.innerWidth <= 1180) setNotesOpen(false);
       history.replaceState(null, '', `${location.pathname}${location.search}`);
     });
   }, [confirmLeave]);
@@ -288,12 +297,26 @@ export default function App() {
 
   // Keep customized pane widths usable when the window shrinks; never invent one.
   useEffect(() => {
+    const sidebarDrawer = window.matchMedia('(max-width: 1024px)');
+    const notesDrawer = window.matchMedia('(max-width: 1180px)');
+    const closeSidebar = () => {
+      if (sidebarDrawer.matches) setSidebarOpen(false);
+    };
+    const closeNotes = () => {
+      if (notesDrawer.matches) setNotesOpen(false);
+    };
     const onResize = () => {
       setSidebarWidth((w) => (w === null ? w : clampPaneWidth(w, SIDEBAR_PANE.min, SIDEBAR_PANE.max)));
       setNotesWidth((w) => (w === null ? w : clampPaneWidth(w, NOTES_PANE.min, NOTES_PANE.max)));
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    sidebarDrawer.addEventListener('change', closeSidebar);
+    notesDrawer.addEventListener('change', closeNotes);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      sidebarDrawer.removeEventListener('change', closeSidebar);
+      notesDrawer.removeEventListener('change', closeNotes);
+    };
   }, []);
 
   const pageState = usePage(sel, readOnly);
@@ -353,11 +376,6 @@ export default function App() {
     if (location.hash !== next) history.replaceState(null, '', next);
   }, [sel, view, detailPanel]);
 
-  // Remember the last page of each chapter for File → Recent.
-  useEffect(() => {
-    if (sel) pushRecent({ volume: sel.volume, chapter: sel.chapter, pageIndex: sel.pageIndex });
-  }, [sel]);
-
   const loadLibrary = useCallback(() => {
     api
       .library()
@@ -390,13 +408,13 @@ export default function App() {
       setNoteTypes(res.library.noteTypes ?? []);
       if (res.library.langOrder?.length) setLangsState(res.library.langOrder);
       setLibError(null);
-      const first = res.library.volumes[0]?.chapters[0];
+      const first = firstReadablePage(res.library);
       if (first) {
         detailPushed.current = false;
         setDetailPanel(null);
         setSelected([]);
         setView('panels');
-        setSel({ volume: first.volume, chapter: first.chapter, pageIndex: 0 });
+        setSel(first);
       }
     } catch (err) {
       setLibError(err instanceof Error ? err.message : String(err));
@@ -580,30 +598,79 @@ export default function App() {
   const primaryId = selected[selected.length - 1];
   const primaryPanel = doc?.panels.find((p) => p.id === primaryId) ?? null;
   const primaryIndex = primaryPanel ? ordered.findIndex((p) => p.id === primaryPanel.id) : -1;
+  const {
+    marks,
+    ready: marksReady,
+    open: marksOpen,
+    setOpen: setMarksOpen,
+    temporary,
+    notice,
+    notify,
+    toggle,
+    update,
+  } = useBookmarks(library?.root ?? '');
+  const pageMark = useMemo(
+    () => (doc && sel && selectionKey(doc) === selectionKey(sel) ? createBookmark(sel) : null),
+    [sel, doc],
+  );
+  const panelMark = useMemo(() => {
+    if (!pageMark || view === 'original') return null;
+    const index = detailPanel ? ordered.findIndex((p) => p.id === detailPanel) : primaryIndex;
+    return index < 0 ? null : createBookmark(pageMark, ordered[index].id, index + 1);
+  }, [pageMark, view, detailPanel, ordered, primaryIndex]);
+  const activeMark = panelMark ?? pageMark;
+  // Wait for the matching page and any cross-page panel jump before saving a position.
+  const visitReady = !!pageMark && !pendingPanel && !pendingEdge && !pageState.error;
+  const visitPanel = panelMark?.panelId ?? undefined;
+  const visit = useMemo(() => {
+    if (!visitReady || !sel) return null;
+    const { volume, chapter, pageIndex } = sel;
+    return { volume, chapter, pageIndex, view, overlay, panelId: visitPanel };
+  }, [visitReady, sel, view, overlay, visitPanel]);
+  const historyList = useRecent(library?.root ?? '', visit);
+  const marked = activeMark && marks.some((m) => bookmarkKey(m) === bookmarkKey(activeMark));
   const panelLabel =
     primaryIndex >= 0 ? t('format.panel', { number: formatNumber(primaryIndex + 1) }) : t('notes.thisPanel');
 
-  // Notes-overview jump: switch page first, then select the target panel once panels load,
-  // so the "prune invalid selection" effect cannot swallow the selection.
+  // Panel ids such as p1 recur across pages. Never consume a jump on the outgoing page.
   useEffect(() => {
-    if (!doc || !pendingPanel) return;
-    if (doc.panels.some((p) => p.id === pendingPanel)) {
-      setSelected([pendingPanel]);
+    if (!pendingPanel) return;
+    if (!sel || selectionKey(sel) !== pendingPanel.pageKey || pageState.error) {
       setPendingPanel(null);
+      return;
     }
-  }, [doc, pendingPanel]);
+    if (!doc || selectionKey(doc) !== pendingPanel.pageKey) return;
+    if (doc.panels.some((p) => p.id === pendingPanel.id)) setSelected([pendingPanel.id]);
+    else notify(t('marks.panelGone'));
+    setPendingPanel(null);
+  }, [doc, sel, pendingPanel, pageState.error, notify, t]);
 
   const jumpTo = useCallback(
-    (sel2: Selection, panelId: string | null) => {
-      void confirmLeave().then((ok) => {
-        if (!ok) return;
-        setSel(sel2);
-        setPendingPanel(panelId);
-        if (panelId) setView('compare');
-      });
+    async (target: Selection, panelId: string | null, source?: 'bookmark' | RecentPage) => {
+      if (source && noteEdit?.draft.trim() && !window.confirm(t('marks.leaveDraft'))) return;
+      if (!(await confirmLeave())) return;
+      const { volume, chapter, pageIndex } = target;
+      const key = selectionKey(target);
+      setSel((prev) => (prev && selectionKey(prev) === key ? prev : { volume, chapter, pageIndex }));
+      setSelected([]);
+      setPendingPanel(panelId ? { pageKey: key, id: panelId } : null);
+      if (source && source !== 'bookmark') {
+        setView(source.view);
+        setOverlay(source.overlay);
+      } else if (panelId) setView('compare');
+      else if (source === 'bookmark') setView('original');
+      if (source) {
+        detailPushed.current = false;
+        setDetailPanel(null);
+        setMarksOpen(false);
+        if (window.innerWidth <= 1024) setSidebarOpen(false);
+        if (window.innerWidth <= 1180) setNotesOpen(false);
+      }
     },
-    [confirmLeave],
+    [confirmLeave, noteEdit, setMarksOpen, t],
   );
+
+  const resume = (entry: RecentPage) => void jumpTo(entry, entry.panelId ?? null, entry);
 
   /** Open the panel detail view; the URL gains a `panel/<id>` segment so it can be shared. */
   const openDetail = useCallback(
@@ -666,32 +733,7 @@ export default function App() {
   };
 
   /** Next page in reading order (crossing chapter boundaries), or null at the very start/end. */
-  const adjacentSelection = useCallback(
-    (delta: number): Selection | null => {
-      if (!library || !sel) return null;
-      const vol = library.volumes.find((v) => v.id === sel.volume);
-      if (!vol) return null;
-      const ci = vol.chapters.findIndex((c) => c.chapter === sel.chapter);
-      const chapter = vol.chapters[ci];
-      if (!chapter) return null;
-      // Pages excluded by preprocessing are skipped in both directions.
-      const body = chapter.pages.filter((p) => !p.excluded);
-      const position = body.findIndex((p) => p.index === sel.pageIndex);
-      const nextPosition = position + delta;
-      if (position >= 0 && nextPosition >= 0 && nextPosition < body.length) {
-        return { ...sel, pageIndex: body[nextPosition].index };
-      }
-      const nextChapter = vol.chapters[ci + (delta > 0 ? 1 : -1)];
-      const nextBody = nextChapter?.pages.filter((p) => !p.excluded) ?? [];
-      if (!nextChapter || !nextBody.length) return null;
-      return {
-        volume: sel.volume,
-        chapter: nextChapter.chapter,
-        pageIndex: delta > 0 ? nextBody[0].index : nextBody[nextBody.length - 1].index,
-      };
-    },
-    [library, sel],
-  );
+  const adjacentSelection = useCallback((delta: number) => adjacentReadablePage(library, sel, delta), [library, sel]);
 
   const goPage = useCallback(
     (delta: number) => {
@@ -810,11 +852,16 @@ export default function App() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return;
       // A modal owns the keyboard while it is open: undo, export, view switches and
       // page turns must not fire behind it. Dialogs handle their own keys.
-      if (isModalOpen()) return;
+      if (isModalOpen() || e.defaultPrevented || e.isComposing) return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        if (e.repeat || !marksReady) return;
+        if (e.shiftKey) {
+          if (!detailPanel) setMarksOpen(true);
+        } else if (activeMark) toggle(activeMark);
+        return;
+      }
       // The detail view owns keyboard navigation while it is open; page turns stay off.
       if (detailPanel) return;
-      // Handled lower in the tree (panel nudging, dialogs) — do not page-turn on top of it.
-      if (e.defaultPrevented) return;
       // Escape leaves reading mode; dialogs and the detail view keep their own Esc.
       if (readingMode && e.key === 'Escape') {
         e.preventDefault();
@@ -885,6 +932,10 @@ export default function App() {
     setReadingModePersisted,
     readOnly,
     flashUndoHint,
+    activeMark,
+    marksReady,
+    setMarksOpen,
+    toggle,
   ]);
 
   // Library-wide language order; the runtime list grows with whatever the scan finds.
@@ -902,6 +953,20 @@ export default function App() {
     return volume?.languages?.length ? volume.languages : allLangs;
   }, [allLangs, library, sel]);
   const missingLangs = expectedLangs.filter((l) => !pageLangs.includes(l));
+  const openBookmarks = (
+    <button
+      type="button"
+      className={`btn icon marks-trigger${marked ? ' on' : ''}`}
+      onClick={() => setMarksOpen(true)}
+      disabled={!marksReady}
+      title={t('marks.open')}
+      aria-label={t('marks.open')}
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Shift+B"
+    >
+      <BookmarkIcon filled={!!marked} />
+    </button>
+  );
 
   return (
     <div
@@ -926,7 +991,8 @@ export default function App() {
             hasDoc={Boolean(doc)}
             intent={fileIntent}
             onIntentHandled={() => setFileIntent(null)}
-            onOpenSelection={openSelection}
+            historyList={historyList}
+            onResume={resume}
             onReloadLibrary={() => {
               loadLibrary();
               loadTags();
@@ -1013,6 +1079,7 @@ export default function App() {
         </div>
 
         <div className="tb-right">
+          {openBookmarks}
           {doc && (
             <select
               className="tb-select wide"
@@ -1221,6 +1288,8 @@ export default function App() {
           {!sel ? (
             <Welcome
               library={library}
+              recent={historyList.recent.find((entry) => canResume(library, entry))}
+              onResume={resume}
               onOpen={openSelection}
               readOnly={readOnly}
               demoAvailable={!library || library.volumes.length === 0}
@@ -1276,6 +1345,22 @@ export default function App() {
                 onUndo={pageState.undo}
                 onRedo={pageState.redo}
                 detailPanel={detailPanel}
+                detailBookmark={
+                  panelMark && (
+                    <button
+                      type="button"
+                      className={`btn icon${marked ? ' on' : ''}`}
+                      aria-pressed={!!marked}
+                      aria-keyshortcuts="B"
+                      disabled={!marksReady}
+                      title={t('marks.toggle')}
+                      aria-label={t('marks.toggle')}
+                      onClick={() => toggle(panelMark)}
+                    >
+                      <BookmarkIcon filled={!!marked} />
+                    </button>
+                  )
+                }
                 onOpenDetail={openDetail}
                 onCloseDetail={closeDetail}
                 onStepPage={goPanelEdge}
@@ -1333,6 +1418,7 @@ export default function App() {
           Hidden while the panel detail owns the screen (it has its own nav bar). */}
       {readingMode && doc && !detailPanel && (
         <div className="reading-nav">
+          {openBookmarks}
           <button
             type="button"
             onClick={() => goPage(-1)}
@@ -1373,7 +1459,28 @@ export default function App() {
         </div>
       )}
 
-      {readingMode && readingHint && (
+      {marksOpen && marksReady && library && (
+        <BookmarkDialog
+          library={library}
+          marks={marks}
+          temporary={temporary}
+          pageMark={pageMark}
+          panelMark={panelMark}
+          doc={doc}
+          page={page}
+          preferredLang={langs[0] ?? 'ja'}
+          onToggle={(mark) => toggle(mark, false)}
+          onUpdate={update}
+          onJump={(mark: Bookmark) => void jumpTo(mark, mark.panelId, 'bookmark')}
+          onClose={() => setMarksOpen(false)}
+        />
+      )}
+      {notice && !marksOpen && (
+        <div className="reading-toast marks-toast" role="status">
+          {notice}
+        </div>
+      )}
+      {readingMode && readingHint && !notice && (
         <div className="reading-toast" role="status">
           {t(navigator.maxTouchPoints > 0 ? 'reading.exitHintTouch' : 'reading.exitHint')}
         </div>
@@ -1506,6 +1613,14 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
               </dt>
               <dd>{t('app.help.toggleNotes')}</dd>
               <dt>
+                <Kbd>B</Kbd>
+              </dt>
+              <dd>{t('marks.shortcut')}</dd>
+              <dt>
+                <Kbd>Shift</Kbd> + <Kbd>B</Kbd>
+              </dt>
+              <dd>{t('marks.title')}</dd>
+              <dt>
                 <Kbd>R</Kbd>
               </dt>
               <dd>{t('app.help.toggleReading')}</dd>
@@ -1585,6 +1700,8 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
 
 function Welcome({
   library,
+  recent,
+  onResume,
   onOpen,
   readOnly,
   onImportImages,
@@ -1596,6 +1713,8 @@ function Welcome({
   onOpenDemo,
 }: {
   library: Library | null;
+  recent?: RecentPage;
+  onResume: (entry: RecentPage) => void;
   onOpen: (sel: Selection) => void;
   readOnly: boolean;
   onImportImages: () => void;
@@ -1607,8 +1726,8 @@ function Welcome({
   demoBusy: boolean;
   onOpenDemo: () => void;
 }) {
-  const { t, locale } = useI18n();
-  const first = library?.volumes[0]?.chapters[0];
+  const { t, locale, formatNumber } = useI18n();
+  const first = firstReadablePage(library);
   const docsUrl = `${DOCS_BASE}${DOCS_PATHS[locale]}`;
   return (
     <div className="welcome">
@@ -1616,12 +1735,17 @@ function Welcome({
         <h1>{t('app.welcome.title')}</h1>
         <p>{t('app.welcome.desc')}</p>
         <div className="welcome-actions">
+          {recent && (
+            <button type="button" className="btn primary large welcome-resume" onClick={() => onResume(recent)}>
+              {t('app.welcome.resume', {
+                volume: recent.volume,
+                chapter: recent.chapter ? t('format.chapter', { chapter: recent.chapter }) : t('sidebar.singleChapter'),
+                page: t('format.page', { page: formatNumber(recent.pageIndex + 1) }),
+              })}
+            </button>
+          )}
           {first && (
-            <button
-              type="button"
-              className="btn primary large"
-              onClick={() => onOpen({ volume: first.volume, chapter: first.chapter, pageIndex: 0 })}
-            >
+            <button type="button" className={`btn large${recent ? '' : ' primary'}`} onClick={() => onOpen(first)}>
               {t('app.welcome.start', {
                 volume: first.volume,
                 chapter: t('format.chapter', { chapter: first.chapter }),

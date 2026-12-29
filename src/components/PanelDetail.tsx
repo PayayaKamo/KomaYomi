@@ -23,6 +23,7 @@ type Props = {
   doc: PageDoc;
   page: PageEntry;
   panel: Panel;
+  bookmark?: React.ReactNode;
   /** Zero-based position in reading order, and the number of panels on this page. */
   index: number;
   total: number;
@@ -144,6 +145,7 @@ export function PanelDetail({
   doc,
   page,
   panel,
+  bookmark,
   index,
   total,
   langs,
@@ -632,6 +634,7 @@ export function PanelDetail({
           </span>
         </div>
         <div className="pd-nav">
+          {bookmark}
           <div className="pd-pop-wrap">
             <button
               type="button"

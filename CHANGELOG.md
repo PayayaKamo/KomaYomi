@@ -9,18 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Continue reading from the welcome screen or File → Recent. The reader remembers the page,
+  selected panel, view and overlay per library, including across desktop restarts.
+- Save whole pages and individual panels as personal bookmarks with `B`. Open the bookmark list with
+  `Shift+B` to name, search and revisit them, including in read-only mode.
+- Review bookmarked artwork with notes hidden, compare editions, and repeat missed items. The review
+  schedule stays in the local browser or desktop profile for each library.
 - The notes overview can preview vocabulary and download all matching saved vocabulary
   notes as a UTF-8 CSV, including entries beyond the display limit. Each row keeps the
   term, definition, tags, page and panel numbers, volume, chapter and source.
 
 ### Changed
 
+- Comparison controls fit the width between the side panes. Open More for alignment,
+  masking and overlay settings on narrower screens. Returning home closes mobile drawers.
 - The home page loads the reader views and tools on demand. The installed app caches
   their scripts in the background so they can still open offline. After reconnecting,
   the app retries missing library and page data without reloading an open editor.
 
 ### Fixed
 
+- Page and panel navigation now skips empty chapters and chapters with no remaining readable pages.
+  A jump to a panel waits for the correct page even when two pages use the same panel ID.
 - The built-in panel detector (`xycut-1.4`) recognizes narrow gutters whose dark
   borders are interrupted by small scan scratches.
 - Project operations wait for offline edits to finish syncing. Restoring a page

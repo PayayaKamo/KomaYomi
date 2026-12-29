@@ -44,13 +44,25 @@ Masks are a **reading preference only**. HTML and PNG exports never include mask
   <figcaption>Masking with Chinese and English hidden. Default masks remembers which languages start masked; clicking a masked pane reveals it temporarily.</figcaption>
 </figure>
 
+## Bookmarks and review
+
+Select a panel and press `B` to bookmark it. The same key works in panel detail. With no panel selected, or in **Original** view, `B` bookmarks the whole page. Press it again to remove the bookmark.
+
+Outside panel detail, click the bookmark icon in the top bar or press `Shift+B` to open **Bookmarks**. You can save the page and the selected panel separately, rename or delete a bookmark, or click an entry to return to that spot.
+
+1. Search for a group of bookmarks, then review the ones due or all matches.
+2. Read the artwork first. Try to recall the dialogue, then reveal your notes and compare the available editions.
+3. Choose **Remembered** to schedule the next review. The intervals grow from 1 to 3, 7, 14 and finally 30 days. **Again** resets the bookmark to due today. At the end of the round, you can repeat just the ones you missed.
+
+Bookmarks work in read mode too. Each library has its own list and review schedule in this browser or app profile. Exports omit both.
+
 ## Zoom, pan and scope
 
 - **Wheel** over a pane zooms that language. The wheel is captured only while the pointer is inside a pane, so normal page scrolling still works elsewhere.
 - **Drag** a pane to pan it.
 - **Drag/zoom** scope has two modes: **Whole page** and **This panel**.
 - Hold `Alt` while dragging or scrolling to adjust only the current panel, whatever the default scope is.
-- **Previous panel / Next panel** move the focused panel in reading order. Past the first or last panel of the page, they turn to the neighbouring page and focus its last or first panel instead. Pages excluded by preprocessing are skipped, chapter boundaries are crossed, and at the very start or end of the volume nothing moves. Unsaved edits still go through the usual save-mode check first.
+- **Previous panel / Next panel** move the focused panel in reading order. Past the first or last panel of the page, they turn to the neighbouring page and focus its last or first panel instead. Page turns skip excluded pages and entire chapters with no readable pages. They stop at the start or end of the volume. Unsaved edits still go through the usual save-mode check first.
 - **Reset all** clears offsets in the current scope.
 
 Each language has `{ x, y, scale }`. `x` and `y` are fractions of the panel width and height; `scale` zooms the crop between 0.5× and 3×.
