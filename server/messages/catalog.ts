@@ -424,6 +424,11 @@ export const MESSAGES = {
     zh: '压缩包里没有 manifest.json，可能不是 .mnproj 工程文件',
     ja: 'アーカイブに manifest.json がありません。.mnproj プロジェクトファイルではない可能性があります',
   },
+  ERR_DEMO_PAGE_CONFLICT: {
+    en: 'The demo would overwrite existing work in {name}. Open it in a separate library to keep your changes.',
+    zh: '演示工程会覆盖已有的 {name}。为保留你的编辑，请在单独的图库中打开演示工程。',
+    ja: 'デモを開くと既存の {name} が上書きされます。編集内容を残すには、別のライブラリでデモを開いてください。',
+  },
   ERR_PROJECT_NOT_LINKED: {
     en: 'No project file is open — open a .mnproj first, saves are written back to it',
     zh: '当前没有打开工程文件，请先打开 .mnproj，之后的保存会写回该文件',
@@ -1084,6 +1089,11 @@ export const MESSAGES = {
     en: 'Reading direction: left to right · vertical',
     zh: '阅读方向：从左到右 · 竖排',
     ja: '読み方向：左から右 · 縦書き',
+  },
+  EXPORT_VOCABULARY_HEADER: {
+    en: 'Term,Definition,Tags,Volume,Chapter,Page,Panel,Source title,Source URL,Source text',
+    zh: '词条,释义,标签,卷,话,页,格,来源标题,来源网址,来源文本',
+    ja: '単語,意味,タグ,巻,話,ページ,コマ,出典タイトル,出典URL,出典テキスト',
   },
   EXPORT_PAGE_NOTES: {
     en: 'Page notes',

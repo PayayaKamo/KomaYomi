@@ -229,7 +229,7 @@ Every save also appends a version to `data/history/<volume>/<chapter>/<page>.jso
 | Counts | Panels, annotations and notes in that version. |
 | **Show panel preview** | Compares the panel rectangles of this version with the previous one. |
 | **Keep latest n versions per page** | History cap, default 50. Older versions are pruned on the next save. |
-| **Restore this version** | Saves the current state as a new version first, then restores the chosen one. |
+| **Restore this version** | Saves the latest page edits first, including pending changes in **Confirm** mode. If saving fails, the restore stops. |
 | **Undo restore** | Puts back the state from before the last restore. |
 
 Restoring is not the same as undo: it writes a new version, so the state you restored *from* is still in the list. History files are included in backups and project packages; they are not removed by clearing the thumbnail cache.

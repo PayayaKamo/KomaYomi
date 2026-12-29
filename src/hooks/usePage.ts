@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import type { HistorySource } from '../api';
 import { t, useI18n } from '../i18n';
-import { dropOutbox, enqueueOutbox, outboxKeyOf } from '../lib/outbox';
+import { enqueueOutbox } from '../lib/outbox';
+import { PageSaves, type SaveMode } from '../lib/pageSaves';
 import { keepaliveFits } from '../lib/keepalive';
 import { remapPanelRefs } from '../../shared/panelRemap';
 import type { PageDoc, PageEntry } from '../types';
@@ -10,7 +11,7 @@ import type { PageDoc, PageEntry } from '../types';
 export type Selection = { volume: string; chapter: string; pageIndex: number };
 
 /** Save mode: auto = debounced autosave; confirm = only saves when ✓ is clicked. */
-export type SaveMode = 'auto' | 'confirm';
+export type { SaveMode };
 
 /** Coarse action label for one undoable edit, surfaced by the operation-history panel. */
 export type UndoKind = 'notes' | 'annotations' | 'panels' | 'other';
@@ -70,6 +71,7 @@ type State = {
   exists: boolean;
   loading: boolean;
   error: string | null;
+  saveError?: string | null;
   detecting: boolean;
   dirty: boolean;
   saving: boolean;
@@ -103,14 +105,16 @@ export function usePage(sel: Selection | null, readOnly = false) {
     entries: [],
   });
 
-  const pending = useRef<PageDoc | null>(null);
-  /** Why the pending save happened; forwarded to the cross-session version history. */
-  const pendingSource = useRef<HistorySource>('auto');
-  const timer = useRef<number | null>(null);
-  const lastKey = useRef<string>('');
+  const detection = useRef<symbol | null>(null);
   const docRef = useRef<PageDoc | null>(null);
   const savedDoc = useRef<PageDoc | null>(null);
-  const saveModeRef = useRef<SaveMode>(saveMode);
+  const [saves] = useState(
+    () =>
+      new PageSaves(saveMode, ({ saved, ...update }) => {
+        if (saved) savedDoc.current = cloneDoc(saved);
+        setState((s) => ({ ...s, ...update, exists: s.exists || !!saved }));
+      }),
+  );
   const undoStack = useRef<StackEntry[]>([]);
   const redoStack = useRef<StackEntry[]>([]);
   const lastHistoryAt = useRef(0);
@@ -119,10 +123,14 @@ export function usePage(sel: Selection | null, readOnly = false) {
 
   useEffect(() => {
     readOnlyRef.current = readOnly;
-  }, [readOnly]);
+    if (readOnly) {
+      detection.current = null;
+      saves.clear();
+      setState((s) => (s.detecting ? { ...s, detecting: false } : s));
+    }
+  }, [readOnly, saves]);
 
   useEffect(() => {
-    saveModeRef.current = saveMode;
     try {
       localStorage.setItem(SAVE_MODE_KEY, saveMode);
     } catch {
@@ -135,64 +143,17 @@ export function usePage(sel: Selection | null, readOnly = false) {
     setHistoryState({ undo: undoStack.current.length, redo: redoStack.current.length, entries });
   };
 
-  const clearTimer = () => {
-    if (timer.current !== null) {
-      window.clearTimeout(timer.current);
-      timer.current = null;
-    }
-  };
-
   /** Drop pending edits and reload from disk (after bulk template/preset apply, and by × discard). */
   const reload = useCallback(() => {
-    pending.current = null;
-    clearTimer();
+    saves.clear();
     setReloadTick((n) => n + 1);
-  }, []);
+  }, [saves]);
 
   const flush = useCallback(async () => {
-    clearTimer();
-    if (readOnlyRef.current) {
-      // Read mode never writes: nothing may reach the page file or the outbox.
-      pending.current = null;
-      return;
-    }
-    const doc = pending.current;
-    if (!doc) return;
-    const source = pendingSource.current;
-    pendingSource.current = 'auto';
-    pending.current = null;
-    setState((s) => ({ ...s, saving: true }));
-    try {
-      const res = await api.savePage(doc, source);
-      savedDoc.current = cloneDoc(res.doc);
-      // A successful write supersedes any queued copy of the same page.
-      dropOutbox(outboxKeyOf(doc));
-      setState((s) => ({ ...s, saving: false, dirty: pending.current ? s.dirty : false, exists: true }));
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err);
-      // Never lose notes: keep an offline copy that the outbox replays later.
-      const queued = enqueueOutbox({ kind: 'page', doc, source });
-      pending.current = doc;
-      setState((s) => ({
-        ...s,
-        saving: false,
-        error: queued ? t('outbox.queued', { detail }) : detail,
-      }));
-    }
-  }, []);
-
-  const scheduleSave = useCallback(
-    (doc: PageDoc, source: HistorySource = 'auto') => {
-      if (readOnlyRef.current) return;
-      pending.current = doc;
-      pendingSource.current = source;
-      clearTimer();
-      timer.current = window.setTimeout(() => {
-        void flush();
-      }, 700);
-    },
-    [flush],
-  );
+    await saves.flush();
+  }, [saves]);
+  // A panel composer can submit a note and navigate in the same event, before dirty renders.
+  const hasPending = useCallback(() => !!saves.pending, [saves]);
 
   const pushHistory = useCallback((doc: PageDoc, meta: UndoEntry) => {
     const now = Date.now();
@@ -219,38 +180,31 @@ export function usePage(sel: Selection | null, readOnly = false) {
         return;
       }
       setState((s) => ({ ...s, doc: next, dirty: true }));
-      if (saveModeRef.current === 'auto') scheduleSave(next, opts?.source);
-      else {
-        pending.current = next;
-        pendingSource.current = opts?.source ?? 'auto';
-      }
+      saves.schedule(next, opts?.source);
     },
-    [pushHistory, scheduleSave],
+    [pushHistory, saves],
   );
 
   /** ✓ save (confirm mode); in auto mode this writes immediately. */
   const commit = useCallback(async () => {
-    if (readOnlyRef.current) return;
     const doc = docRef.current;
-    if (!doc) return;
-    pending.current = doc;
-    pendingSource.current = 'manual';
-    await flush();
-  }, [flush]);
+    if (!doc || readOnlyRef.current) return false;
+    return saves.commit(doc);
+  }, [saves]);
 
   /** × discard: revert to the last content written to disk. */
   const discard = useCallback(() => {
     const base = savedDoc.current;
     if (!base) return;
-    pending.current = null;
-    clearTimer();
+    saves.clear();
+    detection.current = null;
     const restored = cloneDoc(base);
     docRef.current = restored;
-    setState((s) => ({ ...s, doc: restored, dirty: false }));
+    setState((s) => ({ ...s, doc: restored, dirty: false, detecting: false, saveError: null }));
     undoStack.current = [];
     redoStack.current = [];
     syncHistoryCounts();
-  }, []);
+  }, [saves]);
 
   /**
    * Walk back `steps` snapshots (1 = plain undo, more = jump to an older entry from the
@@ -277,11 +231,10 @@ export function usePage(sel: Selection | null, readOnly = false) {
         return;
       }
       setState((s) => ({ ...s, doc: next, dirty: true }));
-      if (saveModeRef.current === 'auto') scheduleSave(next);
-      else pending.current = next;
+      saves.schedule(next);
       syncHistoryCounts();
     },
-    [scheduleSave],
+    [saves],
   );
 
   const undo = useCallback(() => undoTo(1), [undoTo]);
@@ -298,30 +251,34 @@ export function usePage(sel: Selection | null, readOnly = false) {
       return;
     }
     setState((s) => ({ ...s, doc: next.doc, dirty: true }));
-    if (saveModeRef.current === 'auto') scheduleSave(next.doc);
-    else pending.current = next.doc;
+    saves.schedule(next.doc);
     syncHistoryCounts();
-  }, [scheduleSave]);
+  }, [saves]);
 
   const setSaveMode = useCallback(
     (mode: SaveMode) => {
-      const prevMode = saveModeRef.current;
-      saveModeRef.current = mode;
+      saves.setMode(mode);
       setSaveModeState(mode);
-      // Switching confirm → auto: flush pending edits now so they are not silently lost.
-      if (prevMode === 'confirm' && mode === 'auto' && pending.current) {
-        scheduleSave(pending.current);
-      }
     },
-    [scheduleSave],
+    [saves],
   );
 
   const detect = useCallback(
-    async (lang?: string) => {
-      if (!sel || readOnlyRef.current) return;
+    async (lang?: string, firstOpen = false) => {
+      const before = docRef.current;
+      if (!sel || !before || readOnlyRef.current) return;
+      const request = Symbol();
+      detection.current = request;
       setState((s) => ({ ...s, detecting: true, error: null }));
       try {
-        const res = await api.detect(sel.volume, sel.chapter, sel.pageIndex, lang, docRef.current?.readingDirection);
+        const res = await api.detect(sel.volume, sel.chapter, sel.pageIndex, lang, before.readingDirection);
+        if (request !== detection.current) return;
+        // Merge into the latest notes, but never replace panels drawn while detection ran.
+        const current = docRef.current;
+        if (current?.panels !== before.panels || current.readingDirection !== before.readingDirection) {
+          setState((s) => ({ ...s, detecting: false }));
+          return;
+        }
         const panels = res.panels.map((rect, i) => ({ id: `p${i + 1}`, rect, source: 'auto' as const }));
         mutate(
           (doc) => {
@@ -340,7 +297,7 @@ export function usePage(sel: Selection | null, readOnly = false) {
               detectSource: res.source === 'template' || res.source === 'plugin' ? res.source : 'auto',
             };
           },
-          { source: 'detect' },
+          { source: 'detect', history: !firstOpen },
         );
         // Detector warnings come from the server in their own language; join them for display
         // and keep the machine-readable code visible when there is one.
@@ -353,10 +310,11 @@ export function usePage(sel: Selection | null, readOnly = false) {
             : null,
         }));
       } catch (err) {
+        if (request !== detection.current) return;
         setState((s) => ({
           ...s,
           detecting: false,
-          error: err instanceof Error ? err.message : String(err),
+          error: firstOpen ? null : err instanceof Error ? err.message : String(err),
         }));
       }
     },
@@ -365,26 +323,24 @@ export function usePage(sel: Selection | null, readOnly = false) {
 
   // Load the page.
   useEffect(() => {
-    if (!sel) {
-      docRef.current = null;
-      savedDoc.current = null;
-      setState(initial);
-      return;
-    }
-    const key = `${sel.volume}|${sel.chapter}|${sel.pageIndex}`;
-    lastKey.current = key;
-    let cancelled = false;
-    // Confirm mode never writes without ✓. Leaving with unsaved edits is resolved by the
-    // navigation guard in App (save or stay); anything still pending is dropped here.
-    if (saveModeRef.current === 'confirm') pending.current = null;
+    docRef.current = null;
+    savedDoc.current = null;
     undoStack.current = [];
     redoStack.current = [];
     syncHistoryCounts();
+    if (!sel) {
+      setState(initial);
+      return;
+    }
+    let cancelled = false;
     setState({ ...initial, loading: true });
 
-    api
-      .page(sel.volume, sel.chapter, sel.pageIndex)
-      .then((res) => {
+    const load = async () => {
+      try {
+        // Returning quickly to the page must not read the version from before its last PUT.
+        await saves.waitFor(sel);
+        if (cancelled) return;
+        const res = await api.page(sel.volume, sel.chapter, sel.pageIndex);
         if (cancelled) return;
         docRef.current = res.doc;
         savedDoc.current = cloneDoc(res.doc);
@@ -400,40 +356,21 @@ export function usePage(sel: Selection | null, readOnly = false) {
         });
         const hasImage = Object.keys(res.page.files).length > 0;
         if (!res.exists && res.doc.panels.length === 0 && hasImage && !readOnlyRef.current) {
-          // First open: auto-detect panels (the result is autosaved along with the next edit).
-          void api
-            .detect(sel.volume, sel.chapter, sel.pageIndex, undefined, res.doc.readingDirection)
-            .then((det) => {
-              if (cancelled || lastKey.current !== key) return;
-              const panels = det.panels.map((rect, i) => ({ id: `p${i + 1}`, rect, source: 'auto' as const }));
-              const nextDoc = {
-                ...res.doc,
-                panels,
-                detectorVersion: det.version,
-                detectedAt: new Date().toISOString(),
-                detectSource: det.source === 'template' || det.source === 'plugin' ? det.source : ('auto' as const),
-              };
-              docRef.current = nextDoc;
-              setState((s) => (s.doc ? { ...s, doc: nextDoc } : s));
-              pending.current = nextDoc;
-              pendingSource.current = 'detect';
-              if (timer.current !== null) window.clearTimeout(timer.current);
-              timer.current = window.setTimeout(() => void flush(), 700);
-            })
-            .catch(() => {
-              /* Detection failed: stay blank; the user can draw panels manually. */
-            });
+          void detect(undefined, true);
         }
-      })
-      .catch((err: unknown) => {
+      } catch (err) {
         if (cancelled) return;
         setState({ ...initial, error: err instanceof Error ? err.message : String(err) });
-      });
+      }
+    };
+    void load();
 
     return () => {
       cancelled = true;
+      detection.current = null;
+      saves.leave();
     };
-  }, [sel, flush, reloadTick]);
+  }, [sel, detect, saves, reloadTick]);
 
   // Page warnings come from the server already rendered in the interface language, so a
   // locale switch refetches the page. Confirm-mode edits stay put: reloading would drop them.
@@ -442,20 +379,24 @@ export function usePage(sel: Selection | null, readOnly = false) {
     if (localeRef.current === locale) return;
     localeRef.current = locale;
     if (readOnlyRef.current) return;
-    if (saveModeRef.current === 'confirm' && pending.current) return;
-    void flush().then(() => reload());
-  }, [locale, flush, reload]);
+    const doc = docRef.current;
+    if (!doc) return;
+    void flush().then(() => {
+      if (docRef.current === doc && !saves.pending) reload();
+    });
+  }, [locale, flush, reload, saves]);
 
   useEffect(() => {
     const onUnload = () => {
       if (readOnlyRef.current) return;
-      const doc = pending.current;
-      if (!doc) return;
+      const edit = saves.autosave;
+      if (!edit) return;
+      const { doc, source } = edit;
       const body = JSON.stringify(doc);
       // A keepalive body over the browser's 64 KiB cap is rejected silently, so queue
       // that write for the outbox instead of pretending it was sent.
       const fallback = () => {
-        enqueueOutbox({ kind: 'page', doc, source: pendingSource.current });
+        enqueueOutbox({ kind: 'page', doc, source });
       };
       if (!keepaliveFits(body)) {
         fallback();
@@ -467,20 +408,26 @@ export function usePage(sel: Selection | null, readOnly = false) {
           headers: { 'Content-Type': 'application/json' },
           body,
           keepalive: true,
-        }).catch(fallback);
+        }).then((response) => {
+          if (!response.ok) fallback();
+        }, fallback);
       } catch {
         fallback();
       }
     };
     window.addEventListener('beforeunload', onUnload);
     return () => window.removeEventListener('beforeunload', onUnload);
-  }, []);
+  }, [saves]);
 
   return {
     ...state,
+    error: state.saveError ?? state.error,
     mutate,
     detect,
     flush,
+    flushForProject: saves.flushForProject,
+    replayPage: saves.replayPage,
+    hasPending,
     reload,
     saveMode,
     setSaveMode,

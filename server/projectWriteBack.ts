@@ -313,6 +313,10 @@ export type ProjectSync = {
   markDirty: () => void;
   /** Write back immediately (manual save), or do nothing when nothing is linked. */
   flush: () => ProjectWriteBackResult | null;
+  /** Finish outstanding edits before replacing the working copy. A failure aborts the switch. */
+  flushBeforeSwitch: () => void;
+  /** Explicitly stop writing back without modifying the linked file. */
+  unlink: () => boolean;
   status: () => ProjectSyncStatus;
 };
 
@@ -336,33 +340,30 @@ function installExitHook(): void {
 
 export function createProjectSync(opts: { rootDir: string; dataRoot: string; rawRoot?: string }): ProjectSync {
   let timer: NodeJS.Timeout | null = null;
-  let pending = false;
+  let pending: ProjectLink | null = null;
+  const queuedFor = (link: ProjectLink | null) =>
+    Boolean(link && pending && pending.path === link.path && pending.linkedAt === link.linkedAt);
 
   const cancel = () => {
+    pending = null;
     if (timer) {
       clearTimeout(timer);
       timer = null;
     }
   };
 
-  const run = (manual: boolean): ProjectWriteBackResult | null => {
-    cancel();
+  const run = (reason: 'scheduled' | 'switch' | 'manual'): ProjectWriteBackResult | null => {
     const link = readProjectLink(opts.dataRoot);
-    if (!link) {
-      pending = false;
-      return null;
-    }
-    // A paused link waits for an explicit save instead of retrying on every edit.
-    if (!manual && link.paused) {
-      pending = false;
-      return null;
-    }
+    const dirty = queuedFor(link);
+    cancel();
+    if (!link) return null;
+    // A delayed save must never follow a new link. An explicit switch also retries
+    // previously failed edits, so a second switch attempt cannot bypass the failure.
+    if (reason === 'scheduled' && (!dirty || link.paused)) return null;
+    if (reason === 'switch' && !dirty && !link.paused) return null;
     try {
-      const result = writeBackProject(opts);
-      pending = false;
-      return result;
+      return writeBackProject(opts);
     } catch (err) {
-      pending = false;
       try {
         saveProjectLink(opts.dataRoot, {
           ...link,
@@ -370,7 +371,8 @@ export function createProjectSync(opts: { rootDir: string; dataRoot: string; raw
           lastError: err instanceof Error ? err.message : String(err),
         });
       } catch {
-        /* the link file itself is unwritable: the in-memory error is still reported */
+        // Preserve the unsaved state even when the pause could not be recorded.
+        pending = link;
       }
       throw err;
     }
@@ -378,13 +380,15 @@ export function createProjectSync(opts: { rootDir: string; dataRoot: string; raw
 
   const sync: ProjectSync = {
     markDirty() {
-      installExitHook();
-      pending = true;
       cancel();
+      const link = readProjectLink(opts.dataRoot);
+      if (!link || link.paused) return;
+      installExitHook();
+      pending = link;
       timer = setTimeout(() => {
         timer = null;
         try {
-          run(false);
+          run('scheduled');
         } catch {
           // Recorded on the link record (paused + lastError) and shown in the UI.
         }
@@ -393,7 +397,15 @@ export function createProjectSync(opts: { rootDir: string; dataRoot: string; raw
       timer.unref?.();
     },
     flush() {
-      return run(true);
+      return run('manual');
+    },
+    flushBeforeSwitch() {
+      run('switch');
+    },
+    unlink() {
+      const removed = clearProjectLink(opts.dataRoot);
+      if (removed) cancel();
+      return removed;
     },
     status() {
       const link = readProjectLink(opts.dataRoot);
@@ -407,7 +419,7 @@ export function createProjectSync(opts: { rootDir: string; dataRoot: string; raw
         linkedAt: link?.linkedAt,
         lastWriteAt: link?.lastWriteAt,
         lastWriteSize: link?.lastWriteSize,
-        pending,
+        pending: queuedFor(link),
         paused: link?.paused === true,
         lastError: link?.lastError,
       };
@@ -415,7 +427,7 @@ export function createProjectSync(opts: { rootDir: string; dataRoot: string; raw
   };
 
   activeSyncs.add(() => {
-    if (pending) sync.flush();
+    if (pending) run('scheduled');
   });
   return sync;
 }

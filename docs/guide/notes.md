@@ -127,20 +127,30 @@ The default template asks the model to explain language points, tone and cultura
 
 ## Overview and search
 
-The **Overview / search** tab works across the whole library, not just the current page:
+Open any page and choose **Study notes → Overview / search** to search the whole library.
 
 - Search text in notes, tags and sources.
-- Filter by volume, chapter, page number, tag or source.
-- Group results by chapter, tag or source.
+- Filter by volume, chapter, page number (starting at 1), tag or source.
+- Group results by page, panel or date.
 - The result header reports how many notes were found across how many pages.
-- Click a result to jump to that page and, when the note is panel-scoped, to that panel.
+- Click a note to expand it. Click its page or panel number to jump to the original scene.
 
 **Clear filters** resets the current query.
 
 <figure class="shot">
   <img src="/assets/screenshots/notes-overview.webp" alt="Notes overview and search with filters for volume, chapter and tag, grouped results and a jump list">
-  <figcaption>Overview / search: search text, tags and sources across the whole library, group results by chapter or tag, and click a result to jump to the page and panel.</figcaption>
+  <figcaption>Group matches by page, panel or date. The number beside each note takes you back to the page or panel.</figcaption>
 </figure>
+
+## Export a vocabulary CSV {#vocabulary}
+
+1. Save one **Vocabulary** note per term. Put the term on the first line and its definition or examples on the following lines. In **Confirm** mode, click **✓** to save the page first.
+2. In **Overview / search**, narrow the results as needed. Turn on **Vocabulary only** to preview the entries.
+3. Click **Export vocabulary CSV** to download all matching saved **Vocabulary** notes, including any beyond the first 800 shown. The preview filter is optional. Other note types and images are excluded.
+
+`KomaYomi-vocabulary.csv` uses UTF-8 with a BOM and contains one row per note in reading order. The term and definition keep their Markdown. Each row also includes tags, volume, chapter, page, panel (blank for page notes), source title, URL and source text.
+
+If a cell starts with `=`, `+`, `-` or `@`, the export adds a leading apostrophe so spreadsheet apps treat it as text. The original note stays unchanged.
 
 ## Scratchpad
 

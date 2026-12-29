@@ -55,7 +55,7 @@ When the cache exceeds its limit, the least-recently-used files are evicted unti
 
 ## Offline behaviour
 
-The network is allowed to disappear:
+The following assumes the remote library is offline but the local KomaYomi server is reachable.
 
 | Situation | Result |
 | --- | --- |
@@ -64,17 +64,14 @@ The network is allowed to disappear:
 | Thumbnail of an uncached page, remote offline | HTTP **502** `ERR_THUMB_FETCH_FAILED`. |
 | Annotations, notes, panels | Always local; you can keep editing pages whose images are cached. |
 
-If a save fails — offline, a restarting server, a 5xx — the page document is not lost. It goes into a local **outbox** in browser storage and is replayed later:
+If a save fails, KomaYomi tries to keep the change in the browser's **outbox** for a later retry.
 
-- One entry per page; a newer write replaces the older one, so replay is safe to repeat.
-- Capped at 100 pages. If browser storage fills up, pasted screenshots are dropped first so the note text survives.
-- Replay runs on load, when the browser reconnects, every 30 seconds while anything is pending, and on demand from the pending-count chip.
-- Replay stops at the first failure to keep the version history in order, and tries again later.
-
-This is a browser-side buffer, not a remote sync: every write still lands in the local `data/` folder.
+- The queue keeps the latest write per target and up to 100 entries in total. If storage fills up, KomaYomi retries without pasted screenshots.
+- KomaYomi retries on launch, on reconnect and every 30 seconds while changes are pending. Click the pending count in the top bar to retry manually.
+- Failed entries stay in the queue. [Saving, copying and switching projects](/guide/project-files) require all pending changes to reach the local server first.
 
 ::: tip Practical offline use
-Before going offline, open the pages you plan to study. They stay readable because the originals and thumbnails are cached. The cache limit determines how much you can carry.
+Open the pages you plan to study while the remote is available. Keep the local server running so it can serve those cached images.
 :::
 
 ## Passwords and credentials

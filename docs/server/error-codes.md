@@ -167,6 +167,7 @@ LANG=ja_JP.UTF-8 node scripts/manga-cli.ts report
 | `ERR_EXCHANGE_PAGE_INDEX_REQUIRED`| 400  | Page binding needs a zero-based index          | `scope=page` without `pageIndex`      | Provide `pageIndex`.                             |
 | `ERR_EXPORT_TEMPLATE_SHAPE`       | 400  | Export template is not an object               | Wrong JSON shape                      | Use an object (or the array in `data/templates/export.json`). |
 | `ERR_EXPORT_EMPTY`                | 400  | Nothing to export                              | No panels and no notes in range       | Add panels/notes or widen the page range.        |
+| `ERR_DEMO_PAGE_CONFLICT` | 409 | Opening the demo would overwrite existing work in {name} | A page or its history differs from the demo | Open the demo in a separate library. |
 | `ERR_PROJECT_EMPTY`               | 400  | Project upload is empty                        | Empty `.mnproj`                       | Re-export the project.                           |
 | `ERR_PROJECT_IMAGE_ENTRY`         | 400  | Image entry lacks volume/chapter/name          | Corrupted manifest                    | Re-export the project.                           |
 | `ERR_PROJECT_NOT_LINKED`          | 409  | No project file is open                        | Saving without opening a `.mnproj`    | Open a `.mnproj` first; saves are written back into it. |

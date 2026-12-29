@@ -1,5 +1,11 @@
 import type { Lang } from '../shared/types';
 
+/** Coordinate page writes with actions that read or replace the working copy. */
+export type ProjectActions = {
+  prepare: (action: 'save' | 'copy' | 'switch') => Promise<boolean>;
+  reload: () => void;
+};
+
 export type { Lang } from '../shared/types';
 export {
   LANGUAGES,

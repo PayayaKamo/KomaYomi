@@ -157,6 +157,7 @@ LANG=ja_JP.UTF-8 node scripts/manga-cli.ts report
 | `ERR_EXCHANGE_PAGE_INDEX_REQUIRED`  | 400  | 绑定到单页时必须提供 0 起的页序                          | `scope=page` 却没给 `pageIndex` | 传 `pageIndex`。                                      |
 | `ERR_EXPORT_TEMPLATE_SHAPE`         | 400  | 导出模板应为 JSON 对象（或 data/templates/export.json 的数组） | JSON 结构不对         | 用对象（或 `data/templates/export.json` 里的数组）。       |
 | `ERR_EXPORT_EMPTY`                  | 400  | 没有可导出的页面（请先给页面分格或写批注）               | 范围内既无分格也无笔记     | 补分格/笔记，或放宽页范围。                                |
+| `ERR_DEMO_PAGE_CONFLICT` | 409 | 演示工程会覆盖已有的 {name} | 同名页面或历史与演示工程内容不同 | 在单独的图库打开演示工程。 |
 | `ERR_PROJECT_EMPTY`                 | 400  | 没有收到工程文件内容                                     | `.mnproj` 是空的           | 重新导出工程。                                             |
 | `ERR_PROJECT_IMAGE_ENTRY`           | 400  | 工程文件里的图片条目缺少卷 / 话 / 文件名                 | manifest 损坏              | 重新导出工程。                                             |
 | `ERR_PROJECT_NOT_LINKED`            | 409  | 当前没有打开工程文件                                     | 没打开 `.mnproj` 就保存    | 先打开 `.mnproj`，之后的保存会写回该文件。                 |

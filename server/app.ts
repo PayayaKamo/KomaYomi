@@ -45,7 +45,6 @@ import { createProjectBuffer, importProject, inspectProject, projectFileName } f
 import { closeBuiltInDemo, closeDemoIfActive, demoStatus, openBuiltInDemo } from './demoProject.ts';
 import { readAppMeta } from './appMeta.ts';
 import {
-  clearProjectLink,
   createProjectSync,
   linkProject,
   readProjectFile,
@@ -61,7 +60,7 @@ import {
   importLayoutTemplate,
   importPage,
 } from './exchange.ts';
-import { collectNotes } from './notes.ts';
+import { collectNotes, exportVocabulary } from './notes.ts';
 import { thumbnailFile } from './thumb.ts';
 import {
   cacheStats,
@@ -127,7 +126,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
  */
 const READ_ONLY_SAFE_POSTS = new Set([
   '/api/project/inspect',
-  '/api/project/import',
+  '/api/project/open/inspect',
   '/api/library/preview',
   '/api/link-title',
   '/api/storage/test',
@@ -1174,20 +1173,22 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       }
 
       /* ---------------- Note index (full-text search / cross-page overview) ---------------- */
-      if (pathname === '/api/notes' && req.method === 'GET') {
+      if ((pathname === '/api/notes' || pathname === '/api/notes/vocabulary') && req.method === 'GET') {
         const pageIndexRaw = url.searchParams.get('pageIndex');
+        const filter = {
+          q: url.searchParams.get('q') ?? undefined,
+          tag: url.searchParams.get('tag') ?? undefined,
+          source: url.searchParams.get('source') ?? undefined,
+          volume: url.searchParams.get('volume') ?? undefined,
+          chapter: url.searchParams.get('chapter') ?? undefined,
+          pageIndex: pageIndexRaw ? Number(pageIndexRaw) : undefined,
+          vocabularyOnly: url.searchParams.get('vocabularyOnly') === 'true',
+          limit: Number(url.searchParams.get('limit') ?? 500),
+        };
         sendJson(
           res,
           200,
-          collectNotes(dataRoot, {
-            q: url.searchParams.get('q') ?? undefined,
-            tag: url.searchParams.get('tag') ?? undefined,
-            source: url.searchParams.get('source') ?? undefined,
-            volume: url.searchParams.get('volume') ?? undefined,
-            chapter: url.searchParams.get('chapter') ?? undefined,
-            pageIndex: pageIndexRaw ? Number(pageIndexRaw) : undefined,
-            limit: Number(url.searchParams.get('limit') ?? 500),
-          }),
+          pathname === '/api/notes' ? collectNotes(dataRoot, filter) : exportVocabulary(dataRoot, filter),
         );
         return true;
       }
@@ -1254,9 +1255,10 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       if (pathname === '/api/backup/restore' && req.method === 'POST') {
         const body = JSON.parse(await readBody(req, 256 * 1024 * 1024)) as { data?: string };
         const buffer = Buffer.from(body.data ?? '', 'base64');
+        projectSync.flushBeforeSwitch();
         const result = restoreBackup(dataRoot, exportRoot, buffer);
         // The library now comes from the backup, not from the opened project file.
-        clearProjectLink(dataRoot);
+        projectSync.unlink();
         sendJson(res, 200, {
           ...result,
           link: projectSync.status(),
@@ -1406,6 +1408,8 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
         const body = JSON.parse(await readBody(req)) as { mode?: string; name?: string; notes?: string };
         const result = createProjectBuffer({
           rootDir,
+          dataRoot,
+          rawRoot,
           storageMode: body.mode === 'packaged' ? 'packaged' : 'reference',
           name: body.name,
           notes: body.notes,
@@ -1438,7 +1442,7 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
         const buffer = isBinaryUpload(req)
           ? await readBodyBuffer(req, MAX_PROJECT_BYTES)
           : Buffer.from((JSON.parse(await readBody(req, 256 * 1024 * 1024)) as { data?: string }).data ?? '', 'base64');
-        sendJson(res, 200, inspectProject({ rootDir, dataRoot, buffer }));
+        sendJson(res, 200, inspectProject({ rootDir, dataRoot, rawRoot, buffer }));
         return true;
       }
 
@@ -1455,7 +1459,7 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
         if (buffer.length > MAX_PROJECT_BYTES) {
           throw new AppError('ERR_BODY_TOO_LARGE', { limit: Math.round(MAX_PROJECT_BYTES / (1024 * 1024)) }, 413);
         }
-        sendJson(res, 200, { path: target, info: inspectProject({ rootDir, dataRoot, buffer }) });
+        sendJson(res, 200, { path: target, info: inspectProject({ rootDir, dataRoot, rawRoot, buffer }) });
         return true;
       }
 
@@ -1466,12 +1470,14 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       }
 
       if (pathname === '/api/project/demo/open' && req.method === 'POST') {
+        projectSync.flushBeforeSwitch();
         const { library, status } = openBuiltInDemo({ rootDir, dataRoot, rawRoot });
         sendJson(res, 200, { library, link: projectSync.status(), demo: status });
         return true;
       }
 
       if (pathname === '/api/project/demo/close' && req.method === 'POST') {
+        projectSync.flushBeforeSwitch();
         const { closed, library, status } = closeBuiltInDemo({ rootDir, dataRoot, rawRoot });
         sendJson(res, 200, { closed, library, link: projectSync.status(), demo: status });
         return true;
@@ -1480,8 +1486,10 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       if (pathname === '/api/project/open' && req.method === 'POST') {
         const body = JSON.parse(await readBody(req)) as { path?: string; conflict?: string; relinkDir?: string };
         const target = resolveProjectFilePath(body.path);
+        // The user may be reopening the linked file. Read it only after its last edit is saved.
+        projectSync.flushBeforeSwitch();
         const buffer = readProjectFile(target);
-        const info = inspectProject({ rootDir, dataRoot, buffer });
+        const info = inspectProject({ rootDir, dataRoot, rawRoot, buffer });
         // Opening a real project while the demo is active must unwind the demo first,
         // so its pages/images do not leak into the user's library. Do it after the file
         // has been validated, so a failed open leaves the demo untouched.
@@ -1534,7 +1542,7 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       }
 
       if (pathname === '/api/project/unlink' && req.method === 'POST') {
-        sendJson(res, 200, { removed: clearProjectLink(dataRoot), link: projectSync.status() });
+        sendJson(res, 200, { removed: projectSync.unlink(), link: projectSync.status() });
         return true;
       }
 
@@ -1557,6 +1565,9 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
           conflictRaw = body.conflict;
           relinkDir = body.relinkDir;
         }
+        projectSync.flushBeforeSwitch();
+        // A malformed upload must not close the current demo or replace its link.
+        if (demoStatus(dataRoot).active) inspectProject({ rootDir, dataRoot, rawRoot, buffer });
         closeDemoIfActive({ rootDir, dataRoot, rawRoot });
         const result = importProject({
           rootDir,
@@ -1569,7 +1580,7 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
         });
         // An uploaded project has no path on this machine, so the previous link must go:
         // keeping it would write this unrelated data into the file opened earlier.
-        clearProjectLink(dataRoot);
+        projectSync.unlink();
         sendJson(res, 200, { ...result, link: projectSync.status(), library: createLibrary(rawRoot, dataRoot) });
         return true;
       }
@@ -1721,7 +1732,7 @@ export function createMangaHandler({ rootDir, rawDir, dataDir, exportDir, allowL
       return true;
     }
     const handled = await runWithLang(lang, () => handleRequest(req, res));
-    if (handled && req.url) {
+    if (handled && req.url && res.statusCode >= 200 && res.statusCode < 300) {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (isWorkingCopyWrite(req, pathname)) projectSync.markDirty();
     }

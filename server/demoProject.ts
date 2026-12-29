@@ -236,6 +236,7 @@ export function openBuiltInDemo(opts: {
     rawRoot,
     buffer,
     conflict: 'overwrite',
+    protectExistingPages: true,
     snapshot: false,
     keepProjectBackup: false,
   });

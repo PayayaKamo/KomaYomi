@@ -171,6 +171,7 @@ The directory tree is the configuration; there is no import step and no database
 - Markdown notes at page or panel scope, with edit / split / preview modes, a formatting toolbar and an auto-growing editor; editing an existing note reuses the same single editor.
 - Tags, sources with an optional page-title fetch, pasted or dropped screenshots, and a scratch pad.
 - Full-text search across pages, tags and sources, plus "copy context" to hand the page's notes to an LLM or a translation tool.
+- In **Study notes → Overview / search**, filter by chapter, tag or keyword and choose **Export vocabulary CSV**. Each matching **Vocabulary** note becomes one row with the term, definition and original page or panel.
 - Annotation layer: arrows, boxes, ellipses, highlights, freehand pen, text, badges and a real mosaic, on the whole page or inside one panel.
 - Marks belong to a language lane: drawing in the Japanese pane keeps the mark out of the Chinese and English panes, and one toggle shares it with all languages. Right-click a mark for colour, delete and "copy to language"; right-click empty artwork for the pane menu (view enlarged, mask, show only, panel PNG, panel number).
 - A mark can carry an anchor point or box with an optional leader line, so a note in the margin still points at the right balloon. Annotations can be baked into PNG exports or left out.
@@ -262,7 +263,6 @@ exports/            Generated HTML, PNG, backups, projects (gitignored)
 - Guided page/panel correspondence: suggest pairs across editions (reading order, panel geometry, later image similarity), confirm once and reuse the mapping instead of matching every page by hand.
 - Better panel detection for irregular layouts, so XY-cut drafts need fewer manual fixes.
 - Backup reminders, for people who keep years of notes in `data/`.
-- Vocabulary-list export; PDF, Word and share images are available in the export dialog today.
 - An in-app image format converter; renaming and splitting live in preprocessing.
 - Automated integration tests for the import / export round trip.
 

@@ -46,11 +46,17 @@ Page version history travels with the project, so reopening it keeps the audit t
 
 Opening a project does not take a copy. It links the current library to that `.mnproj`, and from then on every save is written back into the same file — images, page JSON, notes, annotations and templates. There is no separate "export the project again" step, and no risk of editing a stale copy.
 
-- **File → Save to project file** forces a write-back immediately and skips the save debounce. It is disabled when no project is linked (the menu says so) and in read-only mode.
+- **File → Save to project file** saves the latest edits, including changes in **Confirm** mode, then writes back to the linked file. It is disabled when no project is linked and in read-only mode.
 - The save indicator in the top bar is the status panel. Click it to see the linked path, the last write-back time, whether edits are queued, the current state (saved / writing / failed) and the failure reason. It offers **Write back now**, **Retry** and, when nothing is linked, a pointer to **Save as…**. In read-only mode it explains that nothing is written to disk.
 - Failed write-backs surface as a non-blocking notice; the panel keeps the reason and the retry button, so a temporary lock or a removed folder does not silently lose work.
 
+Saving, copying or switching projects waits for all [queued writes](/guide/remote) to reach the server. If any remain, reconnect, click the pending count in the top bar and retry the operation.
+
+Before switching projects, opening or closing the demo, or restoring a backup, KomaYomi finishes writing back to the linked file. If that fails, the current link stays active.
+
 ### Saving a copy
+
+Automatic saves finish before the copy is made. In confirm mode, save the page first to include its latest changes. You can also choose to export the last saved version.
 
 **File → Save as…** packs the current library into a new `.mnproj` at a path you choose. It never overwrites the linked original: if you are working on `vol-01.mnproj`, the copy is a separate file.
 
@@ -59,6 +65,8 @@ In the desktop app this opens a native save dialog. In the browser there is no f
 The manifest records the app version, creation time, language mapping, an inventory of volumes / chapters / pages and image hashes, and note and annotation counts.
 
 ### Importing
+
+Read-only mode allows inspection. Switch to edit mode to import. The imported library settings follow your conflict policy. The automatic backup schedule and retention count stay local.
 
 1. **Choose a project file…**. The dialog summarises volumes, chapters, pages, notes, annotations, images and templates before writing anything.
 2. Pick a conflict policy: **Overwrite**, **Merge** or **Skip**.
@@ -158,7 +166,6 @@ The server checks once a minute (and five seconds after start) whether the inter
 
 ## What is not implemented
 
-- **Vocabulary-list export.** PDF and Word are handled by the **PDF (print)** and **Word document** formats in the export dialog.
 - **An in-app image format converter.** Renaming and splitting images are part of [preprocessing](/guide/preprocess); converting between formats still has to happen outside the app.
 
 ## Common pitfalls

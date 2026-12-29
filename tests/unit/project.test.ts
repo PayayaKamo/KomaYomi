@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createLibrary } from '../../server/library.ts';
+import { createLibrary, readLibraryConfig, writeLibraryConfig } from '../../server/library.ts';
 import {
   createProjectBuffer,
   importProject,
@@ -208,6 +208,82 @@ describe('project packaging', () => {
     // Conflict detection has to read the same mounted data dir as the import wrote to.
     const inspected = inspectProject({ rootDir: work, dataRoot, buffer });
     expect(inspected.conflictCount).toBe(0);
+  });
+
+  it('keeps portable raw/ references while checking the mounted images, even with a stale local copy', () => {
+    const rootDir = seedProject();
+    const rawRoot = tempDir('project-refs');
+    const file = path.join(rawRoot, 'Vol1', 'ja', '172', '01.png');
+    writeFile(file, PNG_ZH);
+    const { buffer, manifest, warnings } = createProjectBuffer({ rootDir, rawRoot, storageMode: 'reference' });
+    expect(warnings).toEqual([]);
+    expect(manifest.inventory.images.map((img) => img.path)).toEqual(['raw/Vol1/ja/172/01.png']);
+    const opts = { rootDir, rawRoot, buffer, snapshot: false, keepProjectBackup: false };
+    expect(inspectProject(opts).missingAssets).toEqual([]);
+    expect(importProject(opts)).toMatchObject({ imagesPresent: 1, missing: [] });
+    writeFile(file, PNG_JA);
+    expect(inspectProject(opts).missingAssets).toMatchObject([{ reason: 'hash-mismatch' }]);
+    expect(importProject(opts).missing).toMatchObject([{ reason: 'hash-mismatch' }]);
+  });
+
+  it('limits reference checks to files inside the mounted raw directory', () => {
+    const rootDir = seedProject();
+    const rawRoot = path.join(rootDir, 'mounted');
+    const { manifest } = createProjectBuffer({ rootDir, storageMode: 'reference' });
+    manifest.inventory.images[0].path = 'raw/../outside.png';
+    manifest.inventory.images[1].path = 'outside.png';
+    writeFile(path.join(rootDir, 'outside.png'), PNG_JA);
+    const buffer = createZip([{ name: 'manifest.json', data: Buffer.from(JSON.stringify(manifest)) }]);
+    const opts = { rootDir, rawRoot, buffer, snapshot: false, keepProjectBackup: false };
+    expect(inspectProject(opts).missingAssets.map((img) => img.reason)).toEqual(['missing', 'missing']);
+    expect(importProject(opts).missing.map((img) => img.reason)).toEqual(['missing', 'missing']);
+  });
+
+  it.each(['skip', 'merge', 'overwrite'] as const)('applies %s to the active library configuration', (conflict) => {
+    const source = seedProject();
+    writeLibraryConfig(path.join(source, 'data'), {
+      volumes: { Vol1: { dirs: { ja: 'ja' } } },
+      langOrder: ['zh', 'ja'],
+      autoBackup: { enabled: false, keep: 1 },
+    });
+    const { buffer } = createProjectBuffer({ rootDir: source, storageMode: 'packaged' });
+    const dataRoot = tempDir('project-config');
+    const rawRoot = tempDir('project-images');
+    const local = { volumes: { Other: { dirs: { en: 'English' } } }, autoBackup: { enabled: true, keep: 10 } };
+    writeLibraryConfig(dataRoot, local);
+    const opts = { rootDir: tempDir('project-work'), rawRoot, dataRoot, buffer };
+    expect(inspectProject(opts).conflicts).toEqual([{ name: 'config/library.json', kind: 'config' }]);
+    importProject({ ...opts, conflict, snapshot: false });
+    const cfg = readLibraryConfig(dataRoot);
+    expect(cfg.autoBackup).toEqual(local.autoBackup);
+    expect(cfg.volumes?.Other).toEqual(conflict === 'overwrite' ? undefined : local.volumes.Other);
+    expect(cfg.volumes?.Vol1).toEqual(conflict === 'skip' ? undefined : { dirs: { ja: 'ja' } });
+    expect(createLibrary(rawRoot, dataRoot).langOrder).toEqual(conflict === 'skip' ? ['ja', 'zh'] : ['zh', 'ja']);
+    expect(fs.existsSync(path.join(dataRoot, 'config', 'library.json'))).toBe(false);
+  });
+
+  it('skips invalid incoming settings and keeps newer local settings read-only', () => {
+    const rootDir = tempDir('project-new-config');
+    const dataRoot = path.join(rootDir, 'data');
+    const file = path.join(dataRoot, 'library.json');
+    const { manifest } = createProjectBuffer({ rootDir, storageMode: 'packaged' });
+    const withConfig = (config: unknown) =>
+      createZip([
+        { name: 'manifest.json', data: Buffer.from(JSON.stringify(manifest)) },
+        { name: 'config/library.json', data: Buffer.from(JSON.stringify(config)) },
+      ]);
+    const opts = { rootDir, dataRoot, snapshot: false, keepProjectBackup: false };
+    const invalid = withConfig({ langOrder: {} });
+    expect(importProject({ ...opts, buffer: invalid }).warnings).toHaveLength(1);
+    expect(fs.existsSync(file)).toBe(false);
+
+    const valid = withConfig({ langOrder: ['ja'], autoBackup: { enabled: true } });
+    importProject({ ...opts, buffer: valid });
+    expect(readLibraryConfig(dataRoot).autoBackup).toBeUndefined();
+    const newer = JSON.stringify({ schemaVersion: 999, langOrder: ['zh'] });
+    writeFile(file, newer);
+    expect(importProject({ ...opts, buffer: valid }).warnings).toHaveLength(1);
+    expect(fs.readFileSync(file, 'utf8')).toEqual(newer);
   });
 
   it('reports reference-mode images that are no longer in place, then relinks them', () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import type { Library } from '../types';
+import type { Library, ProjectActions } from '../types';
 import type { Selection } from '../hooks/usePage';
 import { formatBytes, formatDate, useI18n } from '../i18n';
 import { api } from '../api';
@@ -15,6 +15,7 @@ import { ExchangeDialog } from './ExchangeDialog';
 import { DataToolsDialog } from './DataToolsDialog';
 
 type Props = {
+  project: ProjectActions;
   library: Library | null;
   selection: Selection | null;
   dirty: boolean;
@@ -39,6 +40,7 @@ type AddState = { initialPath?: string } | null;
  * to reload the library after a project/backup/library change.
  */
 export function FileMenu({
+  project,
   library,
   selection,
   dirty,
@@ -97,6 +99,10 @@ export function FileMenu({
     setFileBusy('save');
     setNotice(null);
     try {
+      if (!(await project.prepare('save'))) {
+        setNotice({ kind: 'error', text: t('app.saveUnsaved') });
+        return;
+      }
       const res = await api.saveProjectFile();
       setLink(res.link);
       setNotice(
@@ -116,7 +122,7 @@ export function FileMenu({
     } finally {
       setFileBusy(null);
     }
-  }, [link?.linked, readOnly, refreshLink, t]);
+  }, [link?.linked, readOnly, refreshLink, project, t]);
 
   /**
    * Pack the whole library into a new .mnproj — never the opened file.
@@ -127,6 +133,10 @@ export function FileMenu({
     const suggested = link?.name || `komayomi-${new Date().toISOString().slice(0, 10)}`;
     setFileBusy('saveAs');
     setNotice(null);
+    if (!(await project.prepare('copy'))) {
+      setFileBusy(null);
+      return;
+    }
     const out = await saveProjectCopy({ title: t('file.saveAsTitle'), suggestedName: suggested });
     setFileBusy(null);
     if (out.kind === 'canceled') return;
@@ -137,7 +147,7 @@ export function FileMenu({
     } else {
       setNotice({ kind: 'error', text: `${t('file.saveAsFailed')}: ${out.message}` });
     }
-  }, [link?.name, readOnly, t]);
+  }, [link?.name, readOnly, project, t]);
 
   // Refresh the list every time the menu is opened so external tab changes show up.
   useEffect(() => {
@@ -599,12 +609,11 @@ export function FileMenu({
 
       {projectOpen && (
         <ProjectDialog
+          project={project}
+          readOnly={readOnly}
           dirty={dirty}
           onClose={() => setProjectOpen(false)}
-          onImported={() => {
-            onReloadLibrary();
-            setProjectOpen(false);
-          }}
+          onImported={() => setProjectOpen(false)}
         />
       )}
 
@@ -619,11 +628,10 @@ export function FileMenu({
 
       {backupOpen && (
         <DataToolsDialog
+          project={project}
           onClose={() => setBackupOpen(false)}
-          onRestored={() => {
-            onReloadLibrary();
-            setBackupOpen(false);
-          }}
+          onSynced={onReloadLibrary}
+          onRestored={() => setBackupOpen(false)}
         />
       )}
     </div>

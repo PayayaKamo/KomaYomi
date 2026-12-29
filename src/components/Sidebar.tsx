@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChapterEntry, Lang, Library, PageEntry, VolumeEntry } from '../types';
+import type { ChapterEntry, Lang, Library, PageEntry, ProjectActions, VolumeEntry } from '../types';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { langShort, SINGLE_CHAPTER } from '../types';
 import type { Selection } from '../hooks/usePage';
@@ -17,7 +17,9 @@ import { PreprocessDialog } from './PreprocessDialog';
 import { PluginsDialog } from './PluginsDialog';
 
 type Props = {
+  project: ProjectActions;
   library: Library | null;
+  onRetry?: () => void;
   rootPath: string;
   /** Folder that actually holds the volume folders (copy path / reveal target). */
   rawPath: string;
@@ -150,7 +152,18 @@ function FootIcon({ name }: { name: FootIconName }) {
   );
 }
 
-export function Sidebar({ library, rootPath, rawPath, selection, onOpen, onReload, dirty, readOnly = false }: Props) {
+export function Sidebar({
+  project,
+  library,
+  onRetry,
+  rootPath,
+  rawPath,
+  selection,
+  onOpen,
+  onReload,
+  dirty,
+  readOnly = false,
+}: Props) {
   const { t, formatNumber } = useI18n();
   const { openMenu } = useContextMenu();
   const [open, setOpen] = useState<Record<string, boolean>>(() => ({}));
@@ -258,7 +271,13 @@ export function Sidebar({ library, rootPath, rawPath, selection, onOpen, onReloa
     return (
       <aside className="sidebar" onContextMenu={openSidebarMenu}>
         <div className="sidebar-head">
-          <div className="root-path">{t('sidebar.loadingLibrary')}</div>
+          {onRetry ? (
+            <button className="btn" onClick={onRetry}>
+              {t('file.retry')}
+            </button>
+          ) : (
+            <div className="root-path">{t('sidebar.loadingLibrary')}</div>
+          )}
         </div>
         {errorBanner}
       </aside>
@@ -617,9 +636,9 @@ export function Sidebar({ library, rootPath, rawPath, selection, onOpen, onReloa
           onLibrary={(lib) => onReload(lib)}
         />
       )}
-      {dataOpen && <DataToolsDialog onClose={() => setDataOpen(false)} onRestored={(lib) => onReload(lib)} />}
+      {dataOpen && <DataToolsDialog project={project} onClose={() => setDataOpen(false)} onSynced={onReload} />}
       {projectOpen && (
-        <ProjectDialog dirty={dirty} onClose={() => setProjectOpen(false)} onImported={(lib) => onReload(lib)} />
+        <ProjectDialog project={project} readOnly={readOnly} dirty={dirty} onClose={() => setProjectOpen(false)} />
       )}
       {exchangeOpen && (
         <ExchangeDialog

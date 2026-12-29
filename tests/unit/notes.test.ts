@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { collectNotes } from '../../server/notes.ts';
+import { collectNotes, exportVocabulary } from '../../server/notes.ts';
 import { createEmptyDoc, readPageDoc, writePageDoc } from '../../server/storage.ts';
 import type { Note, Panel } from '../../shared/types.ts';
 import { runWithLang, t } from '../../server/messages/index.ts';
@@ -184,6 +184,7 @@ describe('collectNotes', () => {
     expect(ids('not a url')).toEqual(['n-left']);
     expect(collectNotes(dataRoot, { q: 'nothing-matches' })).toMatchObject({
       total: 0,
+      pages: 0,
       notes: [],
       tags: [],
       sources: [],
@@ -247,6 +248,7 @@ describe('collectNotes', () => {
     const dataRoot = tempDataRoot();
     expect(collectNotes(dataRoot)).toEqual({
       total: 0,
+      vocabularyCount: 0,
       notes: [],
       chapters: [],
       tags: [],
@@ -267,5 +269,112 @@ describe('collectNotes', () => {
     expect(index.pages).toBe(1);
     expect(index.notes.map((n) => n.id)).toEqual(['n1']);
     expect(index.warnings).toEqual([t('WARN_PAGE_JSON_INVALID', { path: 'pages/Vol1/1/1.json' }, 'en')]);
+  });
+});
+
+describe('vocabulary export', () => {
+  it('shares the first-page filter over HTTP and allows read-only vocabulary downloads', async () => {
+    const { startMangaServer } = await import('../../server/app.ts');
+    const root = tempDataRoot();
+    const data = path.join(root, 'annotations');
+    const word = makeNote({ id: 'v', type: 'vocab', text: '木漏れ日', tags: ['自然 & 光'] });
+    writePage(
+      data,
+      'V',
+      '1',
+      0,
+      [],
+      [word, { ...word, id: 'v2', text: '日差し' }, { ...word, id: 'other', type: 'background', text: '背景' }],
+    );
+    writePage(data, 'V', '1', 1, [], [{ ...word, text: '夕暮れ' }]);
+    const { server, port } = await startMangaServer(root, 0, undefined, { dataDir: data });
+    try {
+      const endpoint = `http://127.0.0.1:${port}/api/notes`;
+      const query = new URLSearchParams({ pageIndex: '0', tag: '自然 & 光', lang: 'zh', limit: '1' });
+      const headers = { 'X-KomaYomi-Mode': 'read' };
+      const preview = await fetch(`${endpoint}?${query}&vocabularyOnly=true`, { headers });
+      expect(await preview.json()).toMatchObject({ total: 2, vocabularyCount: 2, pages: 1, notes: [{ id: 'v' }] });
+      const download = await fetch(`${endpoint}/vocabulary?${query}`, { headers });
+      expect(download.status).toBe(200);
+      expect(await download.json()).toEqual(runWithLang('zh', () => exportVocabulary(data, { pageIndex: 0 })));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('counts only matching pages and keeps the preview and export filters in sync', () => {
+    const root = tempDataRoot();
+    const word = makeNote({
+      id: 'word',
+      type: 'vocab',
+      text: '見上げる\n**look**, "up"\n例文',
+      tags: ['verb', 'N3'],
+      source: { title: '辞書', url: 'https://www.example.com/word', text: 'page 2' },
+    });
+    writePage(root, 'V', '1', 0, [], [word, { ...word, id: 'other', type: 'background', text: 'look' }]);
+    writePage(root, 'V', '1', 1, [], [{ ...word, text: 'different' }]);
+    writePage(root, 'V', '2', 0, [], [word]);
+    const filter = { volume: 'V', chapter: '1', q: 'LOOK', source: 'example.com', tag: 'N3' };
+    expect(collectNotes(root, { ...filter, limit: 1 })).toMatchObject({ total: 2, pages: 1, vocabularyCount: 1 });
+    expect(collectNotes(root, { ...filter, vocabularyOnly: true })).toMatchObject({
+      total: 1,
+      pages: 1,
+      vocabularyCount: 1,
+      notes: [{ id: 'word', pageIndex: 0 }],
+    });
+    const { csv, count } = runWithLang('zh', () => exportVocabulary(root, filter));
+    expect(count).toBe(1);
+    expect(csv).toBe(
+      '\uFEFF词条,释义,标签,卷,话,页,格,来源标题,来源网址,来源文本\r\n' +
+        '"見上げる","**look**, ""up""\r\n例文","verb, N3","V","1","1","","辞書","https://www.example.com/word","page 2"\r\n',
+    );
+    expect(exportVocabulary(root, { ...filter, pageIndex: 1 }).count).toBe(0);
+    expect(exportVocabulary(root, { ...filter, tag: 'missing' }).count).toBe(0);
+    expect(exportVocabulary(root, { ...filter, source: 'other' }).count).toBe(0);
+  });
+
+  it('uses grouped reading order and protects all fields from spreadsheet formula interpretation', () => {
+    const root = tempDataRoot();
+    const doc = createEmptyDoc('V', '1', 1);
+    doc.panels = [LEFT, RIGHT, BOTTOM];
+    doc.groups = [{ id: 'g', name: 'pair', panelIds: ['bottom', 'right'] }];
+    doc.notes = [
+      makeNote({ id: 'right', scope: 'panel', panelId: 'right', text: 'single', type: 'vocab' }),
+      makeNote({
+        id: 'bottom',
+        scope: 'panel',
+        panelId: 'bottom',
+        type: 'vocab',
+        text: '=1+1\r\n  +2',
+        tags: ['@tag'],
+        source: { title: '-5', text: '＝text' },
+        images: [{ id: 'img', name: 'private.png', dataUrl: 'data:image/png;base64,AAAA' }],
+      }),
+    ];
+    writePageDoc(root, doc, { skipHistory: true });
+    writeFile(path.join(root, 'pages', 'V', '1', '2.json'), '{ not json');
+    const { csv, warnings } = runWithLang('ja', () => exportVocabulary(root));
+    expect(warnings).toHaveLength(1);
+    expect(csv.split('\r\n')).toEqual([
+      '\uFEFF単語,意味,タグ,巻,話,ページ,コマ,出典タイトル,出典URL,出典テキスト',
+      `"'=1+1","'  +2","'@tag","V","1","2","1","'-5","","'＝text"`,
+      '"single","","","V","1","2","2","","",""',
+      '',
+    ]);
+    expect(readPageDoc(root, 'V', '1', 1)!.notes[1].text).toBe('=1+1\r\n  +2');
+  });
+
+  it('exports every vocabulary note beyond both the UI and API limits', () => {
+    const root = tempDataRoot();
+    const notes = Array.from({ length: 2001 }, (_, i) => makeNote({ id: String(i), type: 'vocab', text: `word ${i}` }));
+    writePage(root, 'V', '1', 0, [], notes);
+    const index = collectNotes(root, { limit: 800 });
+    expect(index.notes).toHaveLength(800);
+    expect(index.vocabularyCount).toBe(2001);
+    const { csv, count } = runWithLang('en', () => exportVocabulary(root, { limit: 1 }));
+    expect(count).toBe(2001);
+    expect(csv.startsWith('\uFEFFTerm,Definition,')).toBe(true);
+    expect(csv.split('\r\n')).toHaveLength(2003);
+    expect(csv).toContain('"word 2000"');
   });
 });
