@@ -101,6 +101,8 @@ export const ja = {
   'app.notesButton': 'ノート',
   'app.libraryError': 'ライブラリの読み込みに失敗しました：{error}',
   'app.loadingPage': '{page}ページを読み込み中…',
+  'app.loadingTool': '読み込み中…',
+  'app.toolFailed': '読み込めませんでした。KomaYomi への接続を確認してから、もう一度お試しください。',
   'app.noContent': '表示できる内容がありません',
   'app.noImages': 'このページにはどの言語の画像もないため、編集できません。raw ディレクトリに素材を追加してください。',
   'app.missingLangs': '{langs} はこのページにありません。比較表示ではプレースホルダーを表示します。',

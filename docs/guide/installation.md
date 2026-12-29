@@ -78,6 +78,12 @@ Current limitations:
   <figcaption>First launch with an empty library. Besides importing, creating a library or opening a project, Try the built-in demo unpacks a copy of the bundled sample project, so the original file is never modified.</figcaption>
 </figure>
 
+## Browser loading and offline access
+
+Reading views and tool dialogs load when you open them. If a tool fails to load, check the connection to KomaYomi and click **Retry**.
+
+In a production build, once the PWA service worker installs successfully, the browser caches all reading and tool scripts, even for views you have never opened. API requests, original images and thumbnails still need a connection to the local KomaYomi server. `npm run dev` skips this cache.
+
 ## Build outputs
 
 | Command | Output | Purpose |

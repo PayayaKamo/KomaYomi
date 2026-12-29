@@ -2,15 +2,16 @@
 # small runtime image. Raw manga, annotations and exports are mounted, never baked in.
 
 # ---------- build ----------
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# Install dependencies from the lockfile only, so code edits do not bust this layer.
+# The web build needs the TypeScript declarations, but never runs the desktop binary.
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
 
 COPY tsconfig.json vite.config.ts index.html ./
 COPY shared ./shared
+COPY public ./public
 COPY server ./server
 COPY src ./src
 COPY electron ./electron
@@ -19,7 +20,7 @@ COPY scripts ./scripts
 RUN npm run build && npm run server:build
 
 # ---------- runtime ----------
-FROM node:20-alpine AS runtime
+FROM node:22-alpine AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production \

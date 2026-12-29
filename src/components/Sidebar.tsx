@@ -8,13 +8,16 @@ import { copyText } from '../lib/clipboard';
 import { volumeLabel } from '../lib/volumeLabel';
 import { isNativeTextTarget, useContextMenu } from './ContextMenu';
 import { useI18n } from '../i18n';
-import { AddVolumeDialog, VolumeSettingsDialog } from './LibraryDialogs';
-import { DataToolsDialog } from './DataToolsDialog';
-import { ProjectDialog } from './ProjectDialog';
-import { ExchangeDialog } from './ExchangeDialog';
-import { DirRulesDialog } from './DirRulesDialog';
-import { PreprocessDialog } from './PreprocessDialog';
-import { PluginsDialog } from './PluginsDialog';
+import {
+  AddVolumeDialog,
+  VolumeSettingsDialog,
+  DataToolsDialog,
+  ProjectDialog,
+  ExchangeDialog,
+  DirRulesDialog,
+  PreprocessDialog,
+  PluginsDialog,
+} from './onDemand';
 
 type Props = {
   project: ProjectActions;

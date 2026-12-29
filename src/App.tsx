@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { CrumbNav } from './components/CrumbNav';
-import { PanelsTab } from './components/PanelsTab';
-import { CompareTab } from './components/CompareTab';
-import { OriginalTab } from './components/OriginalTab';
+import {
+  PanelsTab,
+  CompareTab,
+  OriginalTab,
+  ExportDialog,
+  SettingsDialog,
+  PageHistoryDialog,
+  UndoHistoryDialog,
+} from './components/onDemand';
 import { NotesPanel } from './components/NotesPanel';
 import type { NoteEditSession } from './components/NotesPanel';
-import { ExportDialog } from './components/ExportDialog';
 import { FileMenu } from './components/FileMenu';
 import { SaveStatus } from './components/SaveStatus';
 import { AboutDialog, DOCS_BASE, DOCS_PATHS } from './components/AboutDialog';
-import { SettingsDialog } from './components/SettingsDialog';
-import { PageHistoryDialog } from './components/PageHistoryDialog';
-import { UndoHistoryDialog } from './components/UndoHistoryDialog';
 import { ImageLightbox } from './components/ImageLightbox';
 import type { ZoomImageItem } from './components/ImageLightbox';
 import { PaneSplitter, clampPaneWidth, loadPaneWidth, savePaneWidth } from './components/PaneSplitter';

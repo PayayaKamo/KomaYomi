@@ -101,6 +101,8 @@ export const en = {
   'app.notesButton': 'Notes',
   'app.libraryError': 'Failed to load library: {error}',
   'app.loadingPage': 'Loading page {page}…',
+  'app.loadingTool': 'Loading…',
+  'app.toolFailed': 'Could not load this tool. Check the connection to KomaYomi and try again.',
   'app.noContent': 'Nothing to display',
   'app.noImages':
     'This page has no images in any language, so it cannot be edited. Add assets under the raw directory.',

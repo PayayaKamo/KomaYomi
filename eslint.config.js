@@ -68,7 +68,7 @@ export default tseslint.config(
   },
   {
     // The offline worker is not a page or a node module: cache and client globals live here.
-    files: ['public/sw.js'],
+    files: ['scripts/sw.js'],
     languageOptions: {
       globals: globals.serviceworker,
     },

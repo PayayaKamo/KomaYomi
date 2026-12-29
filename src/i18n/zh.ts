@@ -99,6 +99,8 @@ export const zh = {
   'app.notesButton': '笔记',
   'app.libraryError': '图库读取失败：{error}',
   'app.loadingPage': '载入第 {page} 页…',
+  'app.loadingTool': '正在加载…',
+  'app.toolFailed': '加载失败，请检查与 KomaYomi 的连接后重试。',
   'app.noContent': '没有可显示的内容',
   'app.noImages': '这一页没有任何语言的图片，无法编辑。请在 raw 目录补齐素材。',
   'app.missingLangs': '{langs} 在本页缺失，对照时会显示占位。',

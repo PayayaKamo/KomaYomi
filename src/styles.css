@@ -2494,6 +2494,19 @@ body.pane-resizing * {
   font-size: 13px;
 }
 
+.modal.tool-loading {
+  width: min(400px, 100%);
+  padding: 24px;
+}
+
+.tool-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* ---------------- welcome ---------------- */
 .welcome {
   flex: 1;

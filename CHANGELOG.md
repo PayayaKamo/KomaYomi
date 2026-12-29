@@ -13,12 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   notes as a UTF-8 CSV, including entries beyond the display limit. Each row keeps the
   term, definition, tags, page and panel numbers, volume, chapter and source.
 
+### Changed
+
+- The home page loads the reader views and tools on demand. The installed app caches
+  their scripts in the background so they can still open offline. After reconnecting,
+  the app retries missing library and page data without reloading an open editor.
+
 ### Fixed
 
 - The built-in panel detector (`xycut-1.4`) recognizes narrow gutters whose dark
   borders are interrupted by small scan scratches.
 - Project operations wait for offline edits to finish syncing. Restoring a page
   version first saves the latest draft, including edits made in confirmation mode.
+- Docker builds use Node 22, skip downloading the desktop binary and include the
+  app icons, manifest and offline worker.
 - Page filters in the notes overview now start at 1. Counts reflect matching pages,
   panel numbers follow custom groups, and clearing filters resets the entire query.
 - Rapid page changes preserve pending edits. Late saves and panel detection results

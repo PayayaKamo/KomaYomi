@@ -9,10 +9,7 @@ import { clearRecent, pushRecent, readRecent, removeRecent } from '../lib/recent
 import { saveProjectCopy } from '../lib/projectCopy';
 import { volumeLabel as volumeLabelOf } from '../lib/volumeLabel';
 import type { RecentPage } from '../lib/recent';
-import { AddVolumeDialog } from './LibraryDialogs';
-import { ProjectDialog } from './ProjectDialog';
-import { ExchangeDialog } from './ExchangeDialog';
-import { DataToolsDialog } from './DataToolsDialog';
+import { AddVolumeDialog, ProjectDialog, ExchangeDialog, DataToolsDialog } from './onDemand';
 
 type Props = {
   project: ProjectActions;
