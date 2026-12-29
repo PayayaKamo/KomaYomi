@@ -1,12 +1,3 @@
-.marks-trigger svg {
-  flex-shrink: 0;
-}
-
-.reading-toast.marks-toast {
-  z-index: 58;
-  max-width: 94vw;
-}
-
 .modal.marks-modal {
   width: min(700px, 100%);
   font-size: 13px;

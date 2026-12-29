@@ -8,5 +8,7 @@ contextBridge.exposeInMainWorld('mangaDesktop', {
   saveProjectFile: (title, defaultName) => ipcRenderer.invoke('save-project-file', title, defaultName),
   readBookmarks: (root) => ipcRenderer.invoke('read-bookmarks', root),
   writeBookmarks: (root, json) => ipcRenderer.invoke('write-bookmarks', root, json),
+  readRecent: (root) => ipcRenderer.invoke('read-recent', root),
+  writeRecent: (root, json) => ipcRenderer.invoke('write-recent', root, json),
   platform: process.platform,
 });

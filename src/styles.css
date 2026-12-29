@@ -2179,11 +2179,12 @@ body.pane-resizing * {
   outline-offset: -2px;
 }
 
-/* ---- compare toolbar: one row, secondary groups in a popover ---- */
+/* The available reader width depends on the side panes. Fold secondary tools first,
+   then let groups wrap on phones and for long translations. */
+.compare-tab {
+  container: reader / inline-size;
+}
 
-/* Two explicit rows instead of ad-hoc wrapping:
-   row 1 = display/view, row 2 = drawing/operations. Rows never wrap; groups that
-   don't fit fold into the "more" popover at narrow widths. */
 .compare-toolbar {
   position: relative;
   flex-direction: column;
@@ -2194,15 +2195,16 @@ body.pane-resizing * {
 
 .tb-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
   min-width: 0;
 }
 
 .tb-row > .tb-group {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
   white-space: nowrap;
 }
 
@@ -2225,7 +2227,9 @@ body.pane-resizing * {
 }
 
 .tb-more-groups .tb-group {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
   white-space: nowrap;
 }
 
@@ -2405,12 +2409,12 @@ body.pane-resizing * {
   display: contents;
 }
 
-@media (max-width: 1359px) {
+@container reader (max-width: 1130px) {
   .tb-more-btn {
     display: inline-flex;
   }
 
-  /* Mask + drag scope fold into the popover; the drawing row stays intact. */
+  /* Keep the most common reading and navigation controls in view. */
   .compare-toolbar:not(.tb-more-open) .tb-more-panel {
     display: none;
   }
@@ -2424,8 +2428,8 @@ body.pane-resizing * {
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 14px;
-    width: min(640px, calc(100vw - 16px));
-    max-height: min(70vh, 440px);
+    width: min(640px, calc(100% - 16px));
+    max-height: min(47vh, 440px);
     overflow: auto;
     padding: 10px 12px;
     border: 1px solid var(--line);
@@ -2436,6 +2440,8 @@ body.pane-resizing * {
 
   .compare-toolbar.tb-more-open .tb-more-groups {
     display: flex;
+    min-width: 0;
+    width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
@@ -2567,6 +2573,28 @@ body.pane-resizing * {
   line-height: 1.75;
   margin: 0 0 22px;
   max-width: 720px;
+}
+
+.marks-trigger svg {
+  flex-shrink: 0;
+}
+
+.reading-toast.marks-toast {
+  z-index: 58;
+  max-width: 94vw;
+}
+
+.welcome-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 42px;
+  padding-block: 8px;
+}
+
+[data-theme='light'] .welcome-actions .btn.primary:not(:hover) {
+  color: white;
 }
 
 .welcome-actions {
@@ -3418,9 +3446,37 @@ body.pane-resizing * {
   border-color: var(--accent);
 }
 
+.compare-toolbar .lang-chips,
+.compare-toolbar .ann-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+@container reader (max-width: 680px) {
+  .tb-row-view > .tb-group.right > .muted,
+  .tb-row-view > .tb-group:first-child .tb-label,
+  .tb-row-draw .ann-status {
+    display: none;
+  }
+
+  .tb-row-view {
+    gap: 6px;
+    justify-content: space-between;
+  }
+
+  .tb-row-view .seg button {
+    padding-inline: 7px;
+  }
+
+  .tb-row-view > .tb-group.right {
+    margin-left: 0;
+  }
+}
+
 .opacity-bar {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   padding: 6px 14px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-2);
@@ -3428,6 +3484,8 @@ body.pane-resizing * {
 
 .opacity-bar label {
   display: flex;
+  flex: 1 1 80px;
+  max-width: 145px;
   align-items: center;
   gap: 7px;
   font-size: 11px;
@@ -3435,7 +3493,8 @@ body.pane-resizing * {
 }
 
 .opacity-bar input {
-  width: 110px;
+  width: 100%;
+  min-width: 0;
   accent-color: var(--accent);
 }
 

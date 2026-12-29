@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Continue reading from the welcome screen or File → Recent. The reader remembers the page,
+  selected panel, view and overlay per library, including across desktop restarts.
 - Save whole pages and individual panels as personal bookmarks with `B`. Open the bookmark list with
   `Shift+B` to name, search and revisit them, including in read-only mode.
 - Review bookmarked artwork with notes hidden, compare editions, and repeat missed items. The review
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Comparison controls fit the width between the side panes. Open More for alignment,
+  masking and overlay settings on narrower screens. Returning home closes mobile drawers.
 - The home page loads the reader views and tools on demand. The installed app caches
   their scripts in the background so they can still open offline. After reconnecting,
   the app retries missing library and page data without reloading an open editor.

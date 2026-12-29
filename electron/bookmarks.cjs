@@ -11,8 +11,8 @@ function validateBookmarks(json) {
 }
 
 // The local server's port changes on restart, so Electron needs a store independent of the browser origin.
-function createBookmarkHandlers(userData, contents, origin) {
-  const directory = path.join(userData, 'bookmarks');
+function createProfileHandlers(userData, contents, origin, namespace) {
+  const directory = path.join(userData, namespace);
 
   function fileFor(event, root) {
     const frame = event.senderFrame;
@@ -55,4 +55,7 @@ function createBookmarkHandlers(userData, contents, origin) {
   };
 }
 
-module.exports = { createBookmarkHandlers };
+module.exports = {
+  createBookmarkHandlers: (...args) => createProfileHandlers(...args, 'bookmarks'),
+  createRecentHandlers: (...args) => createProfileHandlers(...args, 'recent'),
+};

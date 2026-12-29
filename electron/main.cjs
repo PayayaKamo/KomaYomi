@@ -5,7 +5,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { createBookmarkHandlers } = require('./bookmarks.cjs');
+const { createBookmarkHandlers, createRecentHandlers } = require('./bookmarks.cjs');
 
 const PRODUCT_NAME = 'KomaYomi';
 
@@ -183,6 +183,9 @@ async function createWindow() {
   const bookmarks = createBookmarkHandlers(app.getPath('userData'), win.webContents, origin);
   ipcMain.handle('read-bookmarks', bookmarks.read);
   ipcMain.handle('write-bookmarks', bookmarks.write);
+  const recent = createRecentHandlers(app.getPath('userData'), win.webContents, origin);
+  ipcMain.handle('read-recent', recent.read);
+  ipcMain.handle('write-recent', recent.write);
 
   await win.loadURL(`${origin}/`);
 

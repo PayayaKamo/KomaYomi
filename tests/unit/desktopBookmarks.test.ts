@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeTempDir, removeDir } from '../helpers/tmp.ts';
 
-const { createBookmarkHandlers } = createRequire(import.meta.url)('../../electron/bookmarks.cjs');
+const { createBookmarkHandlers, createRecentHandlers } = createRequire(import.meta.url)('../../electron/bookmarks.cjs');
 const root = '/library/漫画';
 const json = '[{"label":"もう一度"}]';
 let userData: string;
@@ -20,10 +20,21 @@ function windowAt(port = 4123) {
   const senderFrame = { url: `${origin}/#/book/1/1` };
   const sender = { mainFrame: senderFrame };
   const { read, write } = createBookmarkHandlers(userData, sender, origin);
-  return { read, write, event: { sender, senderFrame } };
+  return { read, write, recent: createRecentHandlers(userData, sender, origin), event: { sender, senderFrame } };
 }
 
 describe('desktop bookmark IPC', () => {
+  it('keeps reading history separate from bookmarks across restarts', () => {
+    const { event, recent, write } = windowAt();
+    write(event, root, json);
+    recent.write(event, root, '[{"pageIndex":3}]');
+    const next = windowAt(5001);
+    expect(next.read(next.event, root)).toBe(json);
+    expect(next.recent.read(next.event, root)).toBe('[{"pageIndex":3}]');
+    expect(next.recent.read(next.event, 'other')).toBeNull();
+    expect(() => next.recent.read(event, root)).toThrow();
+  });
+
   it('survives a server port change and isolates library keys under userData', () => {
     const { read, write, event } = windowAt();
     expect(read(event, root)).toBeNull();

@@ -253,6 +253,7 @@ export const zh = {
   'app.welcome.desc':
     '逐页自动切格，按格并排对照 日本語 / 中文 / English，记录长期批注，最后导出成可分享的 HTML、Word、PNG 或打印 PDF 对照稿。',
   'app.welcome.start': '从「{volume} · {chapter}」开始',
+  'app.welcome.resume': '继续阅读「{volume} · {chapter} · {page}」',
   'app.welcome.import': '导入图片 / 扫描文件夹',
   'app.welcome.newLibrary': '新建库',
   'app.welcome.openProject': '打开 .mnproj',

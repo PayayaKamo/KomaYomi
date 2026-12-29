@@ -5,7 +5,7 @@ import { BookmarkIcon } from './components/BookmarkIcon';
 import { useBookmarks } from './hooks/useBookmarks';
 import { bookmarkKey, createBookmark } from './lib/bookmarks';
 import type { Bookmark } from './lib/bookmarks';
-import { adjacentReadablePage } from './lib/readingOrder';
+import { adjacentReadablePage, firstReadablePage } from './lib/readingOrder';
 import {
   BookmarkDialog,
   PanelsTab,
@@ -32,7 +32,9 @@ import { useModalFocusGuard } from './hooks/useModalFocusGuard';
 import { isModalOpen } from './lib/modalOpen';
 import { api } from './api';
 import type { DemoStatus } from './api';
-import { pushRecent } from './lib/recent';
+import { canResume } from './lib/recent';
+import type { RecentPage } from './lib/recent';
+import { useRecent } from './hooks/useRecent';
 import { DEFAULT_LANGUAGES, READING_DIRECTIONS, isRightToLeft, isVerticalReading } from './types';
 import type { Lang, Library, NoteTypeDef, ProjectActions, ReadingDirection } from './types';
 import { langLabel, readingLabel, useI18n } from './i18n';
@@ -198,7 +200,8 @@ export default function App() {
       setSel(null);
       setSelected([]);
       setView('panels');
-      setSidebarOpen(true);
+      setSidebarOpen(window.innerWidth > 1024);
+      if (window.innerWidth <= 1180) setNotesOpen(false);
       history.replaceState(null, '', `${location.pathname}${location.search}`);
     });
   }, [confirmLeave]);
@@ -294,12 +297,26 @@ export default function App() {
 
   // Keep customized pane widths usable when the window shrinks; never invent one.
   useEffect(() => {
+    const sidebarDrawer = window.matchMedia('(max-width: 1024px)');
+    const notesDrawer = window.matchMedia('(max-width: 1180px)');
+    const closeSidebar = () => {
+      if (sidebarDrawer.matches) setSidebarOpen(false);
+    };
+    const closeNotes = () => {
+      if (notesDrawer.matches) setNotesOpen(false);
+    };
     const onResize = () => {
       setSidebarWidth((w) => (w === null ? w : clampPaneWidth(w, SIDEBAR_PANE.min, SIDEBAR_PANE.max)));
       setNotesWidth((w) => (w === null ? w : clampPaneWidth(w, NOTES_PANE.min, NOTES_PANE.max)));
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    sidebarDrawer.addEventListener('change', closeSidebar);
+    notesDrawer.addEventListener('change', closeNotes);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      sidebarDrawer.removeEventListener('change', closeSidebar);
+      notesDrawer.removeEventListener('change', closeNotes);
+    };
   }, []);
 
   const pageState = usePage(sel, readOnly);
@@ -359,11 +376,6 @@ export default function App() {
     if (location.hash !== next) history.replaceState(null, '', next);
   }, [sel, view, detailPanel]);
 
-  // Remember the last page of each chapter for File → Recent.
-  useEffect(() => {
-    if (sel) pushRecent({ volume: sel.volume, chapter: sel.chapter, pageIndex: sel.pageIndex });
-  }, [sel]);
-
   const loadLibrary = useCallback(() => {
     api
       .library()
@@ -396,13 +408,13 @@ export default function App() {
       setNoteTypes(res.library.noteTypes ?? []);
       if (res.library.langOrder?.length) setLangsState(res.library.langOrder);
       setLibError(null);
-      const first = res.library.volumes[0]?.chapters[0];
+      const first = firstReadablePage(res.library);
       if (first) {
         detailPushed.current = false;
         setDetailPanel(null);
         setSelected([]);
         setView('panels');
-        setSel({ volume: first.volume, chapter: first.chapter, pageIndex: 0 });
+        setSel(first);
       }
     } catch (err) {
       setLibError(err instanceof Error ? err.message : String(err));
@@ -607,6 +619,15 @@ export default function App() {
     return index < 0 ? null : createBookmark(pageMark, ordered[index].id, index + 1);
   }, [pageMark, view, detailPanel, ordered, primaryIndex]);
   const activeMark = panelMark ?? pageMark;
+  // Wait for the matching page and any cross-page panel jump before saving a position.
+  const visitReady = !!pageMark && !pendingPanel && !pendingEdge && !pageState.error;
+  const visitPanel = panelMark?.panelId ?? undefined;
+  const visit = useMemo(() => {
+    if (!visitReady || !sel) return null;
+    const { volume, chapter, pageIndex } = sel;
+    return { volume, chapter, pageIndex, view, overlay, panelId: visitPanel };
+  }, [visitReady, sel, view, overlay, visitPanel]);
+  const historyList = useRecent(library?.root ?? '', visit);
   const marked = activeMark && marks.some((m) => bookmarkKey(m) === bookmarkKey(activeMark));
   const panelLabel =
     primaryIndex >= 0 ? t('format.panel', { number: formatNumber(primaryIndex + 1) }) : t('notes.thisPanel');
@@ -625,24 +646,31 @@ export default function App() {
   }, [doc, sel, pendingPanel, pageState.error, notify, t]);
 
   const jumpTo = useCallback(
-    async (target: Selection, panelId: string | null, fromBookmark = false) => {
-      if (fromBookmark && noteEdit?.draft.trim() && !window.confirm(t('marks.leaveDraft'))) return;
+    async (target: Selection, panelId: string | null, source?: 'bookmark' | RecentPage) => {
+      if (source && noteEdit?.draft.trim() && !window.confirm(t('marks.leaveDraft'))) return;
       if (!(await confirmLeave())) return;
       const { volume, chapter, pageIndex } = target;
       const key = selectionKey(target);
       setSel((prev) => (prev && selectionKey(prev) === key ? prev : { volume, chapter, pageIndex }));
       setSelected([]);
       setPendingPanel(panelId ? { pageKey: key, id: panelId } : null);
-      if (panelId) setView('compare');
-      if (fromBookmark) {
+      if (source && source !== 'bookmark') {
+        setView(source.view);
+        setOverlay(source.overlay);
+      } else if (panelId) setView('compare');
+      else if (source === 'bookmark') setView('original');
+      if (source) {
+        detailPushed.current = false;
+        setDetailPanel(null);
         setMarksOpen(false);
-        if (!panelId) setView('original');
         if (window.innerWidth <= 1024) setSidebarOpen(false);
         if (window.innerWidth <= 1180) setNotesOpen(false);
       }
     },
     [confirmLeave, noteEdit, setMarksOpen, t],
   );
+
+  const resume = (entry: RecentPage) => void jumpTo(entry, entry.panelId ?? null, entry);
 
   /** Open the panel detail view; the URL gains a `panel/<id>` segment so it can be shared. */
   const openDetail = useCallback(
@@ -963,7 +991,8 @@ export default function App() {
             hasDoc={Boolean(doc)}
             intent={fileIntent}
             onIntentHandled={() => setFileIntent(null)}
-            onOpenSelection={openSelection}
+            historyList={historyList}
+            onResume={resume}
             onReloadLibrary={() => {
               loadLibrary();
               loadTags();
@@ -1259,6 +1288,8 @@ export default function App() {
           {!sel ? (
             <Welcome
               library={library}
+              recent={historyList.recent.find((entry) => canResume(library, entry))}
+              onResume={resume}
               onOpen={openSelection}
               readOnly={readOnly}
               demoAvailable={!library || library.volumes.length === 0}
@@ -1440,7 +1471,7 @@ export default function App() {
           preferredLang={langs[0] ?? 'ja'}
           onToggle={(mark) => toggle(mark, false)}
           onUpdate={update}
-          onJump={(mark: Bookmark) => void jumpTo(mark, mark.panelId, true)}
+          onJump={(mark: Bookmark) => void jumpTo(mark, mark.panelId, 'bookmark')}
           onClose={() => setMarksOpen(false)}
         />
       )}
@@ -1669,6 +1700,8 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
 
 function Welcome({
   library,
+  recent,
+  onResume,
   onOpen,
   readOnly,
   onImportImages,
@@ -1680,6 +1713,8 @@ function Welcome({
   onOpenDemo,
 }: {
   library: Library | null;
+  recent?: RecentPage;
+  onResume: (entry: RecentPage) => void;
   onOpen: (sel: Selection) => void;
   readOnly: boolean;
   onImportImages: () => void;
@@ -1691,8 +1726,8 @@ function Welcome({
   demoBusy: boolean;
   onOpenDemo: () => void;
 }) {
-  const { t, locale } = useI18n();
-  const first = library?.volumes[0]?.chapters[0];
+  const { t, locale, formatNumber } = useI18n();
+  const first = firstReadablePage(library);
   const docsUrl = `${DOCS_BASE}${DOCS_PATHS[locale]}`;
   return (
     <div className="welcome">
@@ -1700,12 +1735,17 @@ function Welcome({
         <h1>{t('app.welcome.title')}</h1>
         <p>{t('app.welcome.desc')}</p>
         <div className="welcome-actions">
+          {recent && (
+            <button type="button" className="btn primary large welcome-resume" onClick={() => onResume(recent)}>
+              {t('app.welcome.resume', {
+                volume: recent.volume,
+                chapter: recent.chapter ? t('format.chapter', { chapter: recent.chapter }) : t('sidebar.singleChapter'),
+                page: t('format.page', { page: formatNumber(recent.pageIndex + 1) }),
+              })}
+            </button>
+          )}
           {first && (
-            <button
-              type="button"
-              className="btn primary large"
-              onClick={() => onOpen({ volume: first.volume, chapter: first.chapter, pageIndex: 0 })}
-            >
+            <button type="button" className={`btn large${recent ? '' : ' primary'}`} onClick={() => onOpen(first)}>
               {t('app.welcome.start', {
                 volume: first.volume,
                 chapter: t('format.chapter', { chapter: first.chapter }),

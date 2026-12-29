@@ -256,6 +256,7 @@ export const en = {
   'app.welcome.desc':
     'Detect panels page by page, compare 日本語 / 中文 / English panel by panel, keep long-term notes, and export a shareable comparison as HTML, Word, PNG or print-to-PDF.',
   'app.welcome.start': 'Start with “{volume} · {chapter}”',
+  'app.welcome.resume': 'Continue reading “{volume} · {chapter} · {page}”',
   'app.welcome.import': 'Import images / scan a folder',
   'app.welcome.newLibrary': 'New library',
   'app.welcome.openProject': 'Open a .mnproj',

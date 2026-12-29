@@ -62,14 +62,14 @@ KomaYomi（格读）当前版本为 **1.2.0**。开发版还支持[导出词表 
 
 ## KomaYomi 的四个仓库
 
-本站记录的是桌面端完整版。同一个项目还有另外三种形态：
+本站以桌面完整版为主。选用其他设备前，可先看[各版本功能对照](/zh/guide/editions)，了解哪些改动能随工程转移。
 
 - [KomaYomi](https://github.com/PayayaKamo/KomaYomi) —— 桌面端完整版（Electron 加本地服务），也就是本站介绍的对象。
 - [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) —— 纯浏览器版，打开 `.mnproj` 工程即可阅读、标注与导出，不需要服务端。
-- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) —— React Native 的 Android / iOS 应用；鸿蒙 NEXT 目前只有占位。
+- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) —— Android / iOS 应用和独立的鸿蒙 NEXT 阅读器。
 - [KomaYomi-docs](https://github.com/PayayaKamo/KomaYomi-docs) —— 本站的构建产物，由 CI 推送；要改文档请回主仓库。
 
-各形态共用同一套页面 JSON 与 `.mnproj` 格式，工作内容可以在它们之间迁移。
+想让四个版本都能打开同一个工程，请把图片一并保存到打包工程 `.mnproj` 中。
 
 ## 接下来去哪里
 

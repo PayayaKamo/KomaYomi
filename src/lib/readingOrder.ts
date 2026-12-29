@@ -5,6 +5,15 @@ export function hasReadablePages(chapter: ChapterEntry): boolean {
   return chapter.pages.some((page) => !page.excluded);
 }
 
+export function firstReadablePage(library: Library | null): Selection | null {
+  for (const volume of library?.volumes ?? []) {
+    const chapter = volume.chapters.find(hasReadablePages);
+    const page = chapter?.pages.find((item) => !item.excluded);
+    if (chapter && page) return { volume: volume.id, chapter: chapter.chapter, pageIndex: page.index };
+  }
+  return null;
+}
+
 /** Keep the same chapter and page when possible, then fall back to the first readable page. */
 export function volumeDestination(volume: VolumeEntry, current: Selection): Selection | null {
   const chapter =

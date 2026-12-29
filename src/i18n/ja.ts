@@ -255,6 +255,7 @@ export const ja = {
   'app.welcome.desc':
     'ページごとにコマを自動検出し、コマ単位で 日本語 / 中文 / English を並べて読み、長期的な注釈を残して、共有できる比較稿を HTML・Word・PNG・印刷 PDF に書き出します。',
   'app.welcome.start': '「{volume} · {chapter}」から始める',
+  'app.welcome.resume': '「{volume} · {chapter} · {page}」の続きを読む',
   'app.welcome.import': '画像を取り込む / フォルダを走査',
   'app.welcome.newLibrary': 'ライブラリを新規作成',
   'app.welcome.openProject': '.mnproj を開く',

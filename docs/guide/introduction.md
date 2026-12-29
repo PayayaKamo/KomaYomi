@@ -112,7 +112,7 @@ These items are marked <Badge type="warning" text="Planned" /> wherever they app
 - An in-app image format converter. Renaming and splitting images are part of [preprocessing](/guide/preprocess); converting between formats still has to happen outside the app.
 - Broader automated integration tests for the import / export round trip.
 
-There is a separate native app, [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile), for Android and iOS; HarmonyOS NEXT is a placeholder. It opens `.mnproj` projects, and its 0.2.1 release imports large projects by unpacking the archive natively instead of in JavaScript, so the UI no longer freezes while images are extracted.
+Taking a chapter with you? [Compare editions](/guide/editions) before transferring a project. Android and iOS let you edit notes in a local copy. HarmonyOS NEXT opens packaged projects and lets you read the notes, bookmark panels and practise with the artwork.
 
 <figure class="shot">
   <img src="/assets/screenshots/mobile-narrow.webp" alt="Compare reader in a narrow window with the language panes stacked vertically">

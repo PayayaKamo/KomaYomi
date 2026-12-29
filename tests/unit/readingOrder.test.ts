@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { adjacentReadablePage, hasReadablePages, volumeDestination } from '../../src/lib/readingOrder.ts';
+import {
+  adjacentReadablePage,
+  firstReadablePage,
+  hasReadablePages,
+  volumeDestination,
+} from '../../src/lib/readingOrder.ts';
+import { canResume } from '../../src/lib/recent.ts';
 import type { ChapterEntry, Library, PageEntry, VolumeEntry } from '../../src/types.ts';
 
 function page(index: number, excluded = false): PageEntry {
@@ -31,6 +37,22 @@ const library: Library = {
   volumes: [volume, { ...volume, id: 'B' }],
 };
 const at = (chapter: string, pageIndex: number) => ({ volume: 'A', chapter, pageIndex });
+
+describe('home and recent pages', () => {
+  it('starts on the first readable page, skipping empty volumes and excluded covers', () => {
+    expect(firstReadablePage(null)).toBeNull();
+    expect(firstReadablePage({ ...library, volumes: [{ ...volume, id: 'Empty', chapters: [] }, volume] })).toEqual(
+      at('one', 3),
+    );
+  });
+
+  it('resumes only existing, readable indices, even when the pages are out of order', () => {
+    expect(canResume(library, at('one', 3))).toBe(true);
+    for (const page of [at('one', 1), at('one', 10), at('empty', 0), at('gone', 1)]) {
+      expect(canResume(library, page)).toBe(false);
+    }
+  });
+});
 
 describe('adjacentReadablePage', () => {
   it('uses the configured order and skips excluded pages even when indices run backwards', () => {

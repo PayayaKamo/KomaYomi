@@ -1,6 +1,6 @@
 # On Different Devices
 
-One app, several shapes. KomaYomi reflows instead of hiding features behind a separate mobile build, so the same buttons are always somewhere on screen — they just move around. This page shows how the main windows rearrange at each size, with a real capture for each shape.
+These screenshots show how the desktop edition rearranges the library, reader and notes across window sizes. The native phone and tablet apps have their own layouts. [Compare editions](/guide/editions) to choose one.
 
 ## PC, landscape — 1440 px
 
@@ -57,7 +57,7 @@ Resize the browser window rather than zooming the page: the breakpoints follow t
 
 ## The native mobile app
 
-The responsive layout above is the browser build. There is also a separate native app, [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile), for Android and iOS. It opens the same `.mnproj` projects and writes changes back into them.
+[KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) includes the Android and iOS app and a separate HarmonyOS NEXT reader. Android and iOS save note edits in an imported copy on the device. The original `.mnproj` stays unchanged.
 
 ### Faster project import in 0.2.1
 
@@ -69,5 +69,5 @@ The iOS build still unpacks in memory, so it behaves like the earlier Android re
 
 - **Android** — universal APK, per-ABI APKs and an AAB are published; the public builds use the debug keystore, so they are fine for sideloading but not for store upload and cannot be upgraded over a build signed with a different key.
 - **iOS** — build and sign locally; no pre-signed IPA is published.
-- **HarmonyOS NEXT** — a placeholder, not a working target yet.
-- The mobile app is a viewer/editor for existing projects, not a scanner: prepare the folder or `.mnproj` on a computer first.
+- **HarmonyOS NEXT** — build and sign the ArkUI reader separately. It opens packaged projects and supports bookmarks and visual review. Imported notes are read-only.
+- Prepare a packaged [project file](/guide/project-files) on a computer before transferring it to your phone.
