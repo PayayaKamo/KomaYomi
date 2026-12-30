@@ -3,12 +3,14 @@
 [Browse KomaYomi Files](https://payayakamo.github.io/KomaYomi-files/) to see which chapters a `.mnproj` project covers. The public catalog uses Simplified Chinese. You can preview the artwork and check the chapter list before choosing a [reader](/guide/editions).
 
 ::: info Can I download a project now?
-All three listings currently show **准备中** (in preparation). Downloads are disabled until the packs are published. To try the reader now, visit [KomaYomi Online](https://payayakamo.github.io/KomaYomi-online/) and choose **Open the demo project**. Download a copy of any work you want to keep before replacing the browser workspace.
+In **三话试读** on the storefront, select **下载示例工程** to download `demo-project.mnproj` (65.4 MiB including artwork). The demo contains **点兔** chapter 172, **大室家** chapter 106 and **摇曳百合** chapter 199, for a total of 30 pages. The individual packs still show **准备中** (in preparation).
+
+To read in your browser, select **打开在线版** and then **Open the demo project**. Download a copy of any work you want to keep before replacing the browser workspace.
 :::
 
 ## Check which chapters are included {#catalog}
 
-1. On **作品商店** (store), search by title, original name, romanization, author or tag, then press **Enter**. On a phone, tap **☰** to find the search box.
+1. On **作品商店** (store), search by title, original name, romanization, author or tag, then press **Enter**. You can also search by included chapter number (`172`) or filename (`gochiusa-14.mnproj`). On a phone, tap **☰** to find the search box.
 2. Try searching for `Koi` and open **点兔**. Under **章节目录** (chapters), expand volume 14. The volume lists chapters 172–184, but only chapter 172 carries **本包收录** (included in this pack).
 3. Check the button at the top of the detail page. When **下载 .mnproj** (download) appears, select it and save the file. Ratings, reviews, charts and version histories are sample content.
 
