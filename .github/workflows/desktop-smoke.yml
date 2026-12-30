@@ -1,0 +1,52 @@
+name: Desktop restart smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'scripts/smoke-desktop.cjs'
+      - '.github/workflows/desktop-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Electron on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run server:build
+      - name: Install the verified Electron sandbox on the hosted Linux runner
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # npm ci caches the official archive but extracts the helper without
+          # the owner and mode Chromium requires on Ubuntu. Keep sandboxing on.
+          set -euo pipefail
+          archive="electron-v$(node -p "require('electron/package.json').version")-linux-x64.zip"
+          zip=$(find "$HOME/.cache/electron" -type f -name "$archive" -print -quit)
+          digest=$(node -p "require('electron/checksums.json')['$archive']")
+          echo "$digest  $zip" | sha256sum --check
+          unzip -p "$zip" chrome-sandbox > "$RUNNER_TEMP/chrome-sandbox"
+          sudo install -o root -g root -m 4755 "$RUNNER_TEMP/chrome-sandbox" node_modules/electron/dist/chrome-sandbox
+      - name: Exercise desktop restart under Xvfb
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/smoke-desktop.cjs
+      - name: Exercise desktop restart
+        if: runner.os != 'Linux'
+        run: node scripts/smoke-desktop.cjs
