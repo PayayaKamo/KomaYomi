@@ -31,6 +31,21 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run server:build
+      - name: Use the runner's system Chrome sandbox
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # npm's bundled helper is owned by the runner. Keep the sandbox enabled
+          # and use an existing root-owned system helper without changing permissions.
+          for helper in /opt/google/chrome/chrome-sandbox /usr/lib/chromium/chrome-sandbox; do
+            if [[ -f "$helper" && -x "$helper" && "$(stat -Lc '%u:%g:%a' "$helper")" == '0:0:4755' ]]; then
+              ln -sfnT -- "$helper" node_modules/electron/dist/chrome-sandbox
+              echo "Using $helper"
+              exit 0
+            fi
+          done
+          echo "::error::No executable root-owned Chrome sandbox with mode 4755 on this runner"
+          exit 1
       - name: Exercise desktop restart under Xvfb
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/smoke-desktop.cjs
