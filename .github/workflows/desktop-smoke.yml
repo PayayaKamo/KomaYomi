@@ -31,21 +31,19 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run server:build
-      - name: Use the runner's system Chrome sandbox
+      - name: Install the verified Electron sandbox on the hosted Linux runner
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          # npm's bundled helper is owned by the runner. Keep the sandbox enabled
-          # and use an existing root-owned system helper without changing permissions.
-          for helper in /opt/google/chrome/chrome-sandbox /usr/lib/chromium/chrome-sandbox; do
-            if [[ -f "$helper" && -x "$helper" && "$(stat -Lc '%u:%g:%a' "$helper")" == '0:0:4755' ]]; then
-              ln -sfnT -- "$helper" node_modules/electron/dist/chrome-sandbox
-              echo "Using $helper"
-              exit 0
-            fi
-          done
-          echo "::error::No executable root-owned Chrome sandbox with mode 4755 on this runner"
-          exit 1
+          # npm ci caches the official archive but extracts the helper without
+          # the owner and mode Chromium requires on Ubuntu. Keep sandboxing on.
+          set -euo pipefail
+          archive="electron-v$(node -p "require('electron/package.json').version")-linux-x64.zip"
+          zip=$(find "$HOME/.cache/electron" -type f -name "$archive" -print -quit)
+          digest=$(node -p "require('electron/checksums.json')['$archive']")
+          echo "$digest  $zip" | sha256sum --check
+          unzip -p "$zip" chrome-sandbox > "$RUNNER_TEMP/chrome-sandbox"
+          sudo install -o root -g root -m 4755 "$RUNNER_TEMP/chrome-sandbox" node_modules/electron/dist/chrome-sandbox
       - name: Exercise desktop restart under Xvfb
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/smoke-desktop.cjs
