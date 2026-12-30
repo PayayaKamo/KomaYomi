@@ -1556,6 +1556,8 @@ body.pane-resizing * {
 
 .sidebar-empty {
   padding: 16px;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.8;
