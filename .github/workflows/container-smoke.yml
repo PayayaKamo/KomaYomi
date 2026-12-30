@@ -1,0 +1,42 @@
+name: Container smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker-compose.yml'
+      - 'package*.json'
+      - 'server/**'
+      - 'scripts/build-server.mjs'
+      - '.github/workflows/container-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - run: docker build -t komayomi:smoke .
+      - name: Start the image and verify a fresh library
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name reader -p 127.0.0.1:3921:3921 -e HOST=0.0.0.0 komayomi:smoke
+          trap 'docker logs reader; docker rm -f reader' EXIT
+          base=http://127.0.0.1:3921
+          curl -fsS --retry 8 --retry-delay 1 --retry-all-errors "$base/api/health" -o health.json
+          jq -e '.ok and .app == "KomaYomi" and .dirs == {
+            raw: "/data/raw", data: "/data/annotations", exports: "/data/exports"
+          }' health.json
+          docker exec reader sh -ec 'test "$(id -u)" != 0; test -w /data/annotations; test -w /data/exports'
+          curl -fsS "$base/api/library" | jq -e '.library.volumes == []'
+          curl -fsS "$base/" | grep 'id="root"'
