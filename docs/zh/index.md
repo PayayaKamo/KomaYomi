@@ -1,13 +1,13 @@
 ---
 layout: home
 titleTemplate: false
-description: KomaYomi（格读）文档——本地优先、以格为单位的漫画精读工具。日/中/英三语对照，把笔记与批注钉在画面上，导出干净的学习页；文件都留在你自己的电脑里。
+description: KomaYomi（格读）使用指南。选择桌面版、在线版或手机阅读器，了解工程迁移、Slide 漫画演示和 Files 作品目录。
 title: KomaYomi（格读）— 本地优先的漫画精读工具
 
 hero:
   name: KomaYomi（格读）
-  text: 把漫画拆成一格一格来精读
-  tagline: 同一页看日/中/英三语，笔记与批注钉在画面上。本地优先，不注册账号。
+  text: 一格一格，精读漫画
+  tagline: 同一页对照日、中、英三语，把笔记和批注钉在画面上。无需注册。
   image:
     src: /assets/screenshots/hero-real-library.webp
     alt: 真实图库的三语对照阅读界面，漫画画面已模糊处理
@@ -16,29 +16,48 @@ hero:
       text: 快速上手
       link: /zh/guide/introduction
     - theme: alt
-      text: 数据格式
-      link: /zh/data-format
+      text: 各版本对照
+      link: /zh/guide/editions
+    - theme: alt
+      text: Slide 使用指南
+      link: https://payayakamo.github.io/KomaYomi-slide/?view=guide&lang=zh
 
 features:
-  - title: 分格优先
-    details: 自动 XY-cut 检测，并支持手动绘制、合并、编号和可复用的布局模板。重新检测或套用模板时，笔记与标注会跟随画面重新映射，不再因为重排而丢失。
-  - title: 多语言对照
-    details: 并排或叠加视图，按语言独立遮罩，滚轮缩放与平移，以及页面 / 分格 / 锚点 / 网格四种对齐方式，可保存为预设。
-  - title: 笔记跟着画面走
-    details: 页面级或分格级 Markdown 笔记，按类型显示为带配色的卡片，可钉在画面某一点；标签、来源、速记板、全文搜索，以及一键“复制上下文”粘贴到 LLM。
-  - title: 可移植的输出
-    details: 导出带图片文件夹的 HTML 或单文件内嵌 HTML，渲染页面 / 分格 / 拼图 PNG 与分享图，并用 `.mnproj` 项目迁移全部内容。
+  - title: Desktop · 桌面版
+    details: 从图片文件夹建立图库，自动切格、对齐译本，把笔记和原图一起打包。
+    link: /zh/guide/installation
+    linkText: 安装与运行
+  - title: Mobile · 手机与平板
+    details: 把一话带到手机上离线读。了解 Android、iOS 和鸿蒙 NEXT 的安装方式与工程要求。
+    link: /zh/guide/mobile
+    linkText: 安装移动端并导入工程
+  - title: Online · 浏览器阅读
+    details: 直接打开工程，对照阅读、写笔记，下载带有最新修改的副本。
+    link: /zh/guide/online
+    linkText: 用浏览器开始阅读
+  - title: Slide · 漫画演示
+    details: 把分格变成镜头，添加字幕和运镜。了解如何播放、继续编辑或导出视频。
+    link: /zh/guide/slide
+    linkText: 在阅读器与 Slide 之间传递工程
+  - title: Files · 作品目录
+    details: 按作品名或作者查找作品，确认工程收录了哪些章节、是否开放下载。
+    link: /zh/guide/files
+    linkText: 查看目录使用方法
+  - title: 工程文件
+    details: 换电脑或换设备前，了解什么时候要把图片一起打包，哪些数据只留在本机。
+    link: /zh/guide/project-files
+    linkText: 了解 .mnproj 格式
 ---
 
 ## 为什么做 KomaYomi
 
 用漫画学外语，通常要开三个窗口：原版、译本、词典，再另开一个笔记软件；看到想记的那一句，位置还常常对不上。KomaYomi（格读）把同一页的日文、中文、英文放进同一个窗口，先切成格，再让你把 Markdown 笔记和批注钉在具体画面上。工作单位是「格」，不是「页」。
 
-它是个本地 Web 应用：页面图片留在 `raw/` 文件夹，分格、笔记、标签和标注都在 `data/` 下的纯 JSON 里。除非你主动导出，否则任何内容都不会离开本机。请自备扫描件——它是学习工具，不是漫画托管服务。
+桌面版默认把原图放在 `raw/`，把分格、笔记、标签和标注保存为 `data/` 下的 JSON 文件。[在线版](/zh/guide/online)保存在当前浏览器中，[移动端](/zh/guide/mobile)保存在设备上。换设备前先查看[各版本能转移的数据](/zh/guide/editions)。
 
 作者主页：[X · @payayakamo](https://x.com/payayakamo) · [note · @payayakamo](https://note.com/payayakamo)。这两个是作者个人主页，不是产品官网。
 
-## 三步跑起来
+## 桌面版快速上手
 
 1. **装好或直接跑**：在 [GitHub Releases](https://github.com/PayayaKamo/KomaYomi/releases) 下载安装包；或 `npm install && npm run dev`，打开 `http://127.0.0.1:5173`。
 2. **指定页面**：把图片放成 `raw/<卷>/<语言>/<话>/001.jpg`，也可以用「文件 → 打开图库文件夹…」。
@@ -46,7 +65,7 @@ features:
 
 完整的安装方式、首次目录结构与分格修正见[安装与运行](/zh/guide/installation)和[简介](/zh/guide/introduction)。
 
-## 状态一览
+## 桌面版功能一览
 
 KomaYomi（格读）当前版本为 **1.2.0**。开发版还支持[导出词表 CSV](/zh/guide/notes#vocabulary)。
 
@@ -60,16 +79,11 @@ KomaYomi（格读）当前版本为 **1.2.0**。开发版还支持[导出词表 
 
 本站中标记为 <Badge type="warning" text="计划中" /> 的任何内容都**尚未实现**。如果某个页面描述了代码中并不存在的行为，请以本条说明为准，并视该功能为不可用。
 
-## KomaYomi 的四个仓库
+## 在 GitHub 上查看项目
 
-本站以桌面完整版为主。选用其他设备前，可先看[各版本功能对照](/zh/guide/editions)，了解哪些改动能随工程转移。
-
-- [KomaYomi](https://github.com/PayayaKamo/KomaYomi) —— 桌面端完整版（Electron 加本地服务），也就是本站介绍的对象。
-- [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) —— 纯浏览器版，打开 `.mnproj` 工程即可阅读、标注与导出，不需要服务端。
-- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) —— Android / iOS 应用和独立的鸿蒙 NEXT 阅读器。
-- [KomaYomi-docs](https://github.com/PayayaKamo/KomaYomi-docs) —— 本站的构建产物，由 CI 推送；要改文档请回主仓库。
-
-想让四个版本都能打开同一个工程，请把图片一并保存到打包工程 `.mnproj` 中。
+- 阅读器 · [桌面版](https://github.com/PayayaKamo/KomaYomi) · [Online](https://github.com/PayayaKamo/KomaYomi-online) · [Mobile](https://github.com/PayayaKamo/KomaYomi-mobile)
+- 配套工具 · [Slide](https://github.com/PayayaKamo/KomaYomi-slide) · [Files](https://github.com/PayayaKamo/KomaYomi-files)
+- 要改进本站，请编辑主仓库的[文档源文件](https://github.com/PayayaKamo/KomaYomi/tree/main/docs)。CI 会自动发布到[文档站仓库](https://github.com/PayayaKamo/KomaYomi-docs)。
 
 ## 接下来去哪里
 

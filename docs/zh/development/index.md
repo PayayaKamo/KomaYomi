@@ -89,7 +89,7 @@
 | 备份 ZIP、工程导入导出 | 有 | 能打开工程文件，没有目录备份。 |
 | 数据存在哪 | 图片旁边的 `data/` | 浏览器的 IndexedDB |
 
-静态在线版是另一个仓库，仍在开发中：`https://github.com/PayayaKamo/KomaYomi-online`。本仓库只构建本地版。共享与不共享的边界见[构建与打包](/zh/development/build#静态在线版)。
+[Online 浏览器版](/zh/guide/online) 由独立仓库 [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) 构建和发布。本仓库只构建本地版。两者的区别见[构建与打包](/zh/development/build#静态在线版)。
 
 ## 几条约定
 

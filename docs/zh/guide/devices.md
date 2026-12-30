@@ -57,7 +57,7 @@ KomaYomi 的对照布局由指针类型和宽高比共同决定，不只看宽�
 
 ## 原生移动端应用
 
-[KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) 包含 Android / iOS 应用和独立的鸿蒙 NEXT 阅读器。Android 和 iOS 上编辑的笔记保存在设备的导入副本中，原 `.mnproj` 文件保持不变。
+安装包、传文件的步骤以及 v0.3.0 和源码版的功能差异，见 [Mobile 手机与平板指南](/zh/guide/mobile)。Android 和 iOS 上编辑的笔记保存在设备的导入副本中，原 `.mnproj` 文件保持不变。
 
 ### 0.2.1：导入大工程不再卡
 
@@ -69,5 +69,5 @@ iOS 版仍在内存中解包，所以在超大工程上的表现和早期 Androi
 
 - **Android** —— 发布通用 APK、按 ABI 拆分的 APK 和 AAB；公开构建使用 debug keystore，适合侧载，但不能上架，也无法覆盖安装用其他签名构建的版本。
 - **iOS** —— 需要本地签名构建，不提供预签名 IPA。
-- **鸿蒙 NEXT** 的 ArkUI 阅读器需单独构建和签名。支持打包工程、书签和看图复习，导入的笔记只读。
+- **鸿蒙 NEXT** 有独立的 ArkUI 阅读器，[预览包需要签名](/zh/guide/mobile#install)。支持打包工程，导入的笔记只读。源码版另有[书签和看图复习](/zh/guide/mobile#review)。
 - 建议在电脑上先保存一份含图片的[打包工程](/zh/guide/project-files)，再传到手机上打开。

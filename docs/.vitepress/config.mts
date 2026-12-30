@@ -347,12 +347,59 @@ function jsonLd(relativePath: string, title: string, description: string) {
   }
 }
 
+// Keep the in-site guides in the sidebar and the page sequence. The navigation
+// menu also offers a direct link to Slide's independently maintained tutorial.
+const apps = {
+  en: {
+    text: 'Apps',
+    items: [
+      { text: 'Compare Editions', link: '/guide/editions' },
+      { text: 'Mobile · Phones & Tablets', link: '/guide/mobile' },
+      { text: 'Online · Browser Reader', link: '/guide/online' },
+      { text: 'Slide · Project Exchange', link: '/guide/slide' },
+      { text: 'Files · Project Catalog', link: '/guide/files' },
+    ],
+  },
+  zh: {
+    text: '应用',
+    items: [
+      { text: '各版本功能对照', link: '/zh/guide/editions' },
+      { text: 'Mobile · 手机与平板', link: '/zh/guide/mobile' },
+      { text: 'Online · 浏览器阅读', link: '/zh/guide/online' },
+      { text: 'Slide · 演示与工程互通', link: '/zh/guide/slide' },
+      { text: 'Files · 作品目录', link: '/zh/guide/files' },
+    ],
+  },
+  ja: {
+    text: 'アプリ',
+    items: [
+      { text: 'エディション別の機能比較', link: '/ja/guide/editions' },
+      { text: 'Mobile · スマホとタブレット', link: '/ja/guide/mobile' },
+      { text: 'Online · ブラウザーで読む', link: '/ja/guide/online' },
+      { text: 'Slide · プロジェクトの連携', link: '/ja/guide/slide' },
+      { text: 'Files · 作品カタログ', link: '/ja/guide/files' },
+    ],
+  },
+}
+
+function appMenu(locale: LocaleCode, desktop: string, tutorial: string) {
+  const { text, items } = apps[locale]
+  return {
+    text,
+    items: [
+      { text: desktop, link: `${localeMeta[locale].homePath}guide/introduction` },
+      ...items,
+      { text: tutorial, link: `https://payayakamo.github.io/KomaYomi-slide/?view=guide&lang=${locale}` },
+    ],
+  }
+}
+
 const enSidebar = [
+  apps.en,
   {
     text: 'Guide',
     items: [
       { text: 'Introduction', link: '/guide/introduction' },
-      { text: 'Compare Editions', link: '/guide/editions' },
       { text: 'Install & Run', link: '/guide/installation' },
       { text: 'Library & Import', link: '/guide/gallery' },
       { text: 'Prepare & Rename', link: '/guide/preprocess' },
@@ -394,11 +441,11 @@ const enSidebar = [
 ]
 
 const zhSidebar = [
+  apps.zh,
   {
     text: '使用指南',
     items: [
       { text: '项目介绍', link: '/zh/guide/introduction' },
-      { text: '各版本功能对照', link: '/zh/guide/editions' },
       { text: '安装与运行', link: '/zh/guide/installation' },
       { text: '图库与导入', link: '/zh/guide/gallery' },
       { text: '预处理与重命名', link: '/zh/guide/preprocess' },
@@ -440,11 +487,11 @@ const zhSidebar = [
 ]
 
 const jaSidebar = [
+  apps.ja,
   {
     text: 'ガイド',
     items: [
       { text: 'はじめに', link: '/ja/guide/introduction' },
-      { text: 'エディション別の機能比較', link: '/ja/guide/editions' },
       { text: 'インストールと起動', link: '/ja/guide/installation' },
       { text: 'ライブラリと取り込み', link: '/ja/guide/gallery' },
       { text: '画像の前処理と名前変更', link: '/ja/guide/preprocess' },
@@ -489,6 +536,7 @@ const enTheme = {
   selectText: 'Languages',
   siteTitle: 'KomaYomi（格读） Docs',
   nav: [
+    appMenu('en', 'Desktop · Getting Started', 'Slide User Guide'),
     {
       text: 'Guide',
       items: [
@@ -576,6 +624,7 @@ const zhTheme = {
   selectText: '选择语言',
   siteTitle: 'KomaYomi（格读）文档',
   nav: [
+    appMenu('zh', 'Desktop · 桌面版入门', 'Slide 使用指南'),
     {
       text: '使用指南',
       items: [
@@ -663,6 +712,7 @@ const jaTheme = {
   selectText: '言語',
   siteTitle: 'KomaYomi（格读） ドキュメント',
   nav: [
+    appMenu('ja', 'Desktop · はじめに', 'Slide の使い方'),
     {
       text: 'ガイド',
       items: [

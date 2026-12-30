@@ -1,8 +1,15 @@
 # 各版本功能对照
 
-整理原图、自动切格，选**桌面版**。手上已有工程，想用浏览器编辑，可以打开[在线版](https://payayakamo.github.io/KomaYomi-online/)。要带到手机或平板上读，建议保存为**含图片的打包工程 `.mnproj`**，四个版本都能打开。
+整理原图、自动切格，选[桌面版](/zh/guide/installation)。已有工程，可以用 [Online 在浏览器中编辑](/zh/guide/online)。要带到[手机或平板](/zh/guide/mobile)上读，建议保存为**包含图片的打包工程**（`.mnproj`），下表中的四种阅读器都能打开。
 
-下表按当前源码整理，已安装的发布版可能缺少部分新功能。连接本地服务的浏览器界面属于桌面完整版，在线版则是独立的纯浏览器应用。
+## 做演示或查找作品 {#tools}
+
+- [KomaYomi Slide](/zh/guide/slide) 能把打包工程中的分格转为镜头。请保留原始 `.mnproj` 供阅读，另存 `.kys` 来保留运镜、时长和字幕。[打开 Slide 使用指南](https://payayakamo.github.io/KomaYomi-slide/?view=guide&lang=zh)。
+- [KomaYomi Files](/zh/guide/files) 可以查询作品、收录章节和工程包状态。作品已列出时，文件也可能仍在准备中，请查看详情页上的下载按钮。
+
+## 选择阅读器 {#readers}
+
+下表按当前源码整理。安装前请留意 [Mobile 的发布版与源码差异](/zh/guide/mobile#install)。通过浏览器连接本地服务时，使用的是桌面完整版。Online 是独立的纯浏览器应用。
 
 ## 打开、保存与离线使用
 
@@ -24,11 +31,11 @@
 | Android / iOS | 自适应网格、紧凑网格、列表，可只看有笔记的页。支持并排和叠加，原版视图按宽度显示一栏或两栏。 | 阅读已有分格。在本机编辑笔记和图钉。不能绘制标注。 | 暂不支持。 |
 | 鸿蒙 NEXT | 缩略图网格。支持单语、并排和上下对照，暂不支持叠加。 | 阅读已有分格、笔记和图钉。不能编辑或绘制标注。 | 暂不支持。 |
 
-目录扫描、分格插件、定时备份和 WebDAV 仅桌面版提供。桌面版的窗口布局见[不同设备上的样子](/zh/guide/devices)。安装方法见[移动端说明](https://github.com/PayayaKamo/KomaYomi-mobile)。iOS 需要本地构建并签名。鸿蒙 NEXT 使用简体中文界面，需[单独构建和签名](https://github.com/PayayaKamo/KomaYomi-mobile/tree/main/harmony)。
+目录扫描、分格插件、定时备份和 WebDAV 仅桌面版提供。桌面版的窗口布局见[不同设备上的样子](/zh/guide/devices)。各平台安装包和签名要求见[移动端安装说明](/zh/guide/mobile#install)。
 
 ## 续读、书签与复习
 
-四个版本都能继续上次阅读，也能分别收藏整页和单格。**阅读位置、书签和复习日期留在本机**，不会随工程文件一起转移。
+四种阅读器都能继续上次阅读。Mobile 的[书签和复习](/zh/guide/mobile#review)需要从主分支构建，v0.3.0 安装包尚未包含这两项功能。**阅读位置、书签和复习日期留在本机**，不会随工程文件一起转移。
 
 | 版本 | 在哪里找书签 | 怎么复习 |
 | --- | --- | --- |

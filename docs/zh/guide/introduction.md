@@ -4,7 +4,7 @@ KomaYomi（格读）是一个本地优先的网页应用，用来把同一页漫
 
 它既不是随手翻漫画的阅读器，也不是分发平台。所有东西都跑在你自己机器上，只读你自己的图片文件夹。
 
-已经装好了？直接跳到[最初十分钟](#最初十分钟)。从零开始？[安装与运行](/zh/guide/installation)里有桌面安装包、`npm run dev`、Docker、PWA 等全部路径。
+已经装好了？直接跳到[最初的十分钟](#最初的十分钟)。从零开始？[安装与运行](/zh/guide/installation)里有桌面安装包、`npm run dev`、Docker、PWA 等全部路径。
 
 作者主页：[X · @payayakamo](https://x.com/payayakamo) · [note · @payayakamo](https://note.com/payayakamo)。这两个是作者个人主页，不是产品官网。
 
@@ -112,7 +112,7 @@ KomaYomi 补的就是中间缺的那一层：
 - 应用内的图片格式转换。重命名与拆分已包含在[预处理](/zh/guide/preprocess)里；格式转换仍需在应用之外完成。
 - 更广泛的导入 / 导出往返自动化集成测试。
 
-想带到手机上读？转移工程前先看[各版本功能对照](/zh/guide/editions)。Android 和 iOS 可以编辑本地副本里的笔记。鸿蒙 NEXT 可打开打包工程，查看笔记、收藏分格和看图复习。
+要带到手机上读，可以[把打包工程导入 Mobile](/zh/guide/mobile#import)。不想安装应用时，可以[用 Online 在浏览器中打开工程](/zh/guide/online)。各端能保存和转移哪些改动，见[各版本功能对照](/zh/guide/editions)。
 
 <figure class="shot">
   <img src="/assets/screenshots/mobile-narrow.webp" alt="窄窗口中的对照阅读，各语言栏纵向堆叠">

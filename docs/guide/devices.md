@@ -57,7 +57,7 @@ Resize the browser window rather than zooming the page: the breakpoints follow t
 
 ## The native mobile app
 
-[KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) includes the Android and iOS app and a separate HarmonyOS NEXT reader. Android and iOS save note edits in an imported copy on the device. The original `.mnproj` stays unchanged.
+For installation, transfer steps and differences between the Mobile v0.3.0 downloads and the source build, see [Mobile for phones and tablets](/guide/mobile). On Android and iOS, notes are saved to the imported copy on your device. The original `.mnproj` stays unchanged.
 
 ### Faster project import in 0.2.1
 
@@ -69,5 +69,5 @@ The iOS build still unpacks in memory, so it behaves like the earlier Android re
 
 - **Android** — universal APK, per-ABI APKs and an AAB are published; the public builds use the debug keystore, so they are fine for sideloading but not for store upload and cannot be upgraded over a build signed with a different key.
 - **iOS** — build and sign locally; no pre-signed IPA is published.
-- **HarmonyOS NEXT** — build and sign the ArkUI reader separately. It opens packaged projects and supports bookmarks and visual review. Imported notes are read-only.
+- **HarmonyOS NEXT** has a separate ArkUI reader. The [preview package needs signing](/guide/mobile#install). It opens packaged projects and displays imported notes. [Bookmarks and visual review](/guide/mobile#review) are available in the source build.
 - Prepare a packaged [project file](/guide/project-files) on a computer before transferring it to your phone.

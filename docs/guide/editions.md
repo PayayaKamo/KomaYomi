@@ -1,8 +1,15 @@
 # Compare editions
 
-Use **Desktop** to prepare pages or **[Online](https://payayakamo.github.io/KomaYomi-online/)** to edit an existing project in a browser. For a phone or tablet, take a **packaged `.mnproj`** with the images inside. All four editions can open it.
+Use [Desktop](/guide/installation) to organize images and detect panels, or [Online](/guide/online) to work in the browser. For [phones and tablets](/guide/mobile), save a **packaged `.mnproj`**. All four readers below can open it.
 
-This guide covers the current source. Installed releases may have fewer features. Desktop includes the full app running against its local server in a browser. Online is the separate browser-only edition.
+## Presentations and the catalog {#tools}
+
+- [KomaYomi Slide](/guide/slide) turns panels from a packaged project into shots. Keep the original `.mnproj` for reading and save a `.kys` for timing, camera moves and captions. [Open the Slide user guide](https://payayakamo.github.io/KomaYomi-slide/?view=guide&lang=en).
+- [KomaYomi Files](/guide/files) lists titles, chapters and package availability. Look for the download button on the title page. A listing can appear before a file is available.
+
+## Choose a reader {#readers}
+
+The tables cover the current source. Check [Mobile installation and release differences](/guide/mobile#install) before choosing a device. A browser connected to the local KomaYomi server has Desktop features. Online runs independently in the browser.
 
 ## Opening, saving and working offline
 
@@ -24,11 +31,11 @@ This guide covers the current source. Installed releases may have fewer features
 | Android / iOS | Adaptive grid, compact grid or list. Filter to pages with notes. Compare side by side or overlay. Original shows one or two languages depending on width. | Read existing panels. Edit notes and pins on this device. No drawing tools. | None. |
 | HarmonyOS NEXT | Thumbnail grid. One language, side by side or stacked. No overlay. | Read existing panels, notes and pins. No editing or drawing tools. | None. |
 
-Only Desktop scans folders, runs panel detection plugins and supports scheduled backups and WebDAV. See [screen layouts](/guide/devices) for desktop window sizes and [mobile setup](https://github.com/PayayaKamo/KomaYomi-mobile) for installation. iOS requires a local signed build. HarmonyOS NEXT has a Simplified Chinese interface and needs [its own build and signature](https://github.com/PayayaKamo/KomaYomi-mobile/tree/main/harmony).
+Only Desktop scans folders, runs panel detection plugins and supports scheduled backups and WebDAV. See [screen layouts](/guide/devices) for desktop window sizes and [mobile setup](/guide/mobile#install) for native apps.
 
 ## Returning to a page and reviewing it
 
-Every edition lets you resume reading and bookmark a whole page or a single panel. **Reading position, bookmarks and review dates stay local** and are omitted from the project file.
+All four readers can resume a chapter. On Mobile, [bookmarks and review](/guide/mobile#review) require a build from the main branch. The v0.3.0 downloads predate these features. **Reading position, bookmarks and review dates stay local** and are omitted from the project file.
 
 | Edition | Open bookmarks | Practice |
 | --- | --- | --- |

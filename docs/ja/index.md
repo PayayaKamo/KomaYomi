@@ -1,13 +1,13 @@
 ---
 layout: home
 titleTemplate: false
-description: KomaYomi（格读）ドキュメント — ローカル優先、コマ単位の漫画精読ツール。日・中・英を並べて読み、ノートと注釈を絵に貼り、学習ページとして書き出せます。ファイルは手元に残ります。
+description: KomaYomi（格读）の使い方。パソコン、ブラウザー、スマートフォン向けのリーダーを比較し、プロジェクトの移動、Slide での発表、Files での作品検索を案内します。
 title: KomaYomi（格读）— ローカル優先の漫画精読ツール
 
 hero:
   name: KomaYomi（格读）
-  text: 漫画をコマ単位で精読する
-  tagline: 同じページを日・中・英で。ノートと注釈は絵に貼ったまま。ローカル優先、アカウント不要。
+  text: 漫画を一コマずつ読む
+  tagline: 同じページを日・中・英で読み比べ、気になる場面にノートや注釈を付けられます。登録は不要です。
   image:
     src: /assets/screenshots/hero-real-library.webp
     alt: 実際のライブラリを使った3言語の比較リーダー。漫画の絵はぼかし処理済み
@@ -16,29 +16,48 @@ hero:
       text: はじめる
       link: /ja/guide/introduction
     - theme: alt
-      text: データ形式
-      link: /ja/data-format
+      text: 各版を比較
+      link: /ja/guide/editions
+    - theme: alt
+      text: Slide の使い方
+      link: https://payayakamo.github.io/KomaYomi-slide/?view=guide&lang=ja
 
 features:
-  - title: まずコマから
-    details: XYカットによる自動検出に加え、手描き、結合、番号付け、再利用できるレイアウトテンプレート。再検出やテンプレート適用のときも、ノートと注釈は絵に合わせて再マッピングされ、失われません。
-  - title: 複数言語を比較
-    details: 並べて表示または重ね表示、言語ごとのマスク、ホイールズームとパン、さらにページ／コマ／アンカー／グリッドの位置合わせと再利用できるプリセット。
-  - title: 絵に貼るノート
-    details: ページ単位・コマ単位の Markdown ノートを種類別の色付きカードで表示。絵の一点にピン留めでき、タグ、出典、スクラッチパッド、全文検索、LLM に貼るためのワンクリック「コンテキストをコピー」も使えます。
-  - title: 持ち出せる出力
-    details: 画像フォルダ付きの HTML または単一の埋め込みファイルとしてエクスポートし、ページ／コマ／コラージュの PNG と共有画像を書き出し、すべてを `.mnproj` プロジェクトとして移せます。
+  - title: Desktop · デスクトップ版
+    details: 画像フォルダーからコマを自動検出し、訳文の位置を調整。画像とノートをまとめて保存します。
+    link: /ja/guide/installation
+    linkText: インストールと起動
+  - title: Mobile · スマホとタブレット
+    details: Android、iOS、HarmonyOS NEXT で作品を持ち歩くために、導入方法と対応形式を確認します。
+    link: /ja/guide/mobile
+    linkText: モバイル版に取り込む
+  - title: Online · ブラウザー版
+    details: ブラウザーでプロジェクトを開き、訳文を比較してノートを書き、編集済みのコピーを保存します。
+    link: /ja/guide/online
+    linkText: ブラウザーで読む
+  - title: Slide · マンガのプレゼン
+    details: コマをカットに変えて、カメラの動きと字幕を追加。再生や編集、動画に合う形式を選びます。
+    link: /ja/guide/slide
+    linkText: リーダーと Slide を連携する
+  - title: Files · 作品カタログ
+    details: タイトルや作者で作品を検索し、収録されている話とダウンロードの可否を確認します。
+    link: /ja/guide/files
+    linkText: カタログの使い方
+  - title: プロジェクトファイル
+    details: 端末を替える前に、画像を含める場合と端末にだけ残るデータを確認します。
+    link: /ja/guide/project-files
+    linkText: .mnproj 形式を知る
 ---
 
 ## なぜ KomaYomi なのか
 
 漫画を外国語で読むとき、たいてい窓が三つ必要です。原作、翻訳、辞書。さらにノートアプリを開き、書きたい一文の位置はだいたいずれています。KomaYomi（格读）は、同じページの日本語・中国語・英語を一つの窓に並べ、まずコマに分け、Markdown ノートと注釈を絵のその場所に貼れるようにします。作業の単位はページではなくコマです。
 
-ローカル Web アプリなので、ページ画像は `raw/` フォルダのまま、コマ、ノート、タグ、注釈は `data/` 以下のプレーンな JSON に保存されます。エクスポートしない限り、データがマシンの外に出ることはありません。スキャンは自分で用意してください。学習用のツールであり、漫画の配布サービスではありません。
+デスクトップ版では画像を `raw/` に、コマ、ノート、タグ、注釈を `data/` 以下の JSON に保存します。[Online](/ja/guide/online) はブラウザー内に、[Mobile](/ja/guide/mobile) は端末内にデータを保存します。端末を替える前に[移せるデータの違い](/ja/guide/editions)をご確認ください。
 
 作者ページ：[X · @payayakamo](https://x.com/payayakamo) · [note · @payayakamo](https://note.com/payayakamo)。どちらも作者個人のページで、製品サイトではありません。
 
-## 3 手順ではじめる
+## デスクトップ版のはじめ方
 
 1. **入れる、または走らせる**：[GitHub Releases](https://github.com/PayayaKamo/KomaYomi/releases) からビルドを入手。または `npm install && npm run dev` で `http://127.0.0.1:5173` を開く。
 2. **ページを置く**：`raw/<巻>/<言語>/<話>/001.jpg` に置くか、「ファイル → ライブラリフォルダーを開く…」を使う。
@@ -46,7 +65,7 @@ features:
 
 インストール方法の詳細、初回のフォルダー構成、コマの修正は[インストールと起動](/ja/guide/installation)と[はじめに](/ja/guide/introduction)にあります。
 
-## 現状の概要
+## デスクトップ版の機能
 
 KomaYomi（格读）の現行版は **1.2.0** です。開発版では[単語帳の CSV 出力](/ja/guide/notes#vocabulary)も利用できます。
 
@@ -60,16 +79,11 @@ KomaYomi（格读）の現行版は **1.2.0** です。開発版では[単語帳
 
 このサイトで <Badge type="warning" text="予定" /> と表示されているものは**まだ実装されていません**。コードにない挙動をページが説明している場合は、この注記を優先し、その機能は利用できないものと考えてください。
 
-## KomaYomi の 4 つのリポジトリ
+## GitHub のプロジェクト
 
-このサイトでは主にデスクトップ版を扱います。端末を選ぶときや別の端末にデータを移すときは、[エディション別の機能比較](/ja/guide/editions)をご覧ください。
-
-- [KomaYomi](https://github.com/PayayaKamo/KomaYomi) — デスクトップ完全版（Electron とローカルサーバー）。このドキュメントの対象です。
-- [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) — ブラウザー専用版。`.mnproj` プロジェクトを開いて閲覧・注釈・エクスポートができ、サーバーは不要です。
-- [KomaYomi-mobile](https://github.com/PayayaKamo/KomaYomi-mobile) — Android / iOS 用アプリと、独立した HarmonyOS NEXT 用リーダーです。
-- [KomaYomi-docs](https://github.com/PayayaKamo/KomaYomi-docs) — このサイトのビルド成果物で、CI が push します。ドキュメントの編集はメインリポジトリで行ってください。
-
-4 つの版で同じプロジェクトを開くには、画像を含むパッケージ形式の `.mnproj` で保存してください。
+- リーダー · [デスクトップ版](https://github.com/PayayaKamo/KomaYomi) · [Online](https://github.com/PayayaKamo/KomaYomi-online) · [Mobile](https://github.com/PayayaKamo/KomaYomi-mobile)
+- 関連ツール · [Slide](https://github.com/PayayaKamo/KomaYomi-slide) · [Files](https://github.com/PayayaKamo/KomaYomi-files)
+- サイトの修正はメインリポジトリの[ドキュメント原稿](https://github.com/PayayaKamo/KomaYomi/tree/main/docs)で行います。CI が[公開用リポジトリ](https://github.com/PayayaKamo/KomaYomi-docs)へ自動で反映します。
 
 ## 次に読む
 

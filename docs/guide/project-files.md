@@ -1,6 +1,8 @@
 # Project Files & Formats
 
-Everything KomaYomi stores lives in plain files: images in `raw/`, annotations in `data/`, generated output in `exports/`. A `.mnproj` is the working container: open one and saves go back into it. This page covers that link, the ways to move work elsewhere, and the versioning rules that keep old files readable instead of turning them into archaeology.
+Desktop keeps images in `raw/`, annotations in `data/` and generated files in `exports/`. Opening a linked `.mnproj` in the desktop app lets you save changes back to that file.
+
+**Moving a project?** [Online](/guide/online#save) downloads a new copy. [Mobile](/guide/mobile#import) keeps an imported copy on the device. [Slide](/guide/slide#share) accepts packaged projects and uses `.kys` to keep motion and timing.
 
 ## The problem it solves
 

@@ -115,6 +115,11 @@ body {
 /* On tablets the search button keeps its accessible name. Social links remain
    in VitePress's extra menu until the full row fits. */
 @media (min-width: 768px) and (max-width: 1159px) {
+  .VPNavBarMenu .VPNavBarMenuGroup > .button,
+  .VPNavBarMenu .VPNavBarMenuLink {
+    padding-inline: 6px;
+  }
+
   .VPNav .VPNavBarSearch {
     padding-left: 10px;
   }
@@ -151,6 +156,7 @@ body {
 }
 
 .VPHero .text {
+  text-wrap: balance;
   font-size: 52px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -158,6 +164,7 @@ body {
 }
 
 .VPHero .tagline {
+  text-wrap: balance;
   font-size: 20px;
   font-weight: 500;
   opacity: 0.8;

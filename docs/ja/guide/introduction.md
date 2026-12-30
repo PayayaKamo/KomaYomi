@@ -112,7 +112,7 @@ KomaYomi は、その間に欠けている層を足します。
 - アプリ内の画像形式変換。名前変更と分割は[前処理](/ja/guide/preprocess)に含まれます。形式変換はアプリの外で行ってください。
 - インポート / エクスポートの往復を対象とした、より広範な自動統合テスト。
 
-スマートフォンへ持ち出す前に[エディション別の機能比較](/ja/guide/editions)をご覧ください。Android と iOS では端末に取り込んだコピーのノートを編集できます。HarmonyOS NEXT では画像入りのプロジェクトを開いてノートを読んだり、コマにしおりを付けて絵を見ながら復習したりできます。
+スマートフォンに持ち出すなら[画像入りのプロジェクトを Mobile に転送](/ja/guide/mobile#import)します。インストールせずに読む場合は [Online で開く](/ja/guide/online)ことができます。編集内容の保存や移動については[エディション別の機能比較](/ja/guide/editions)をご覧ください。
 
 <figure class="shot">
   <img src="/assets/screenshots/mobile-narrow.webp" alt="言語ペインが縦に積み重なった、狭いウィンドウの比較リーダー">

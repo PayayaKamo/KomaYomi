@@ -89,7 +89,7 @@ Vite でビルドする React のシングルページアプリです。`src/App
 | バックアップ ZIP、プロジェクト入出力 | あり | プロジェクトは開けますが、フォルダーのバックアップはありません。 |
 | データの保存先 | 画像の隣の `data/` | ブラウザーの IndexedDB |
 
-静的オンライン版は別リポジトリで、まだ開発中です: `https://github.com/PayayaKamo/KomaYomi-online`。このリポジトリが作るのはローカル版だけです。共有範囲は[ビルドとパッケージング](/ja/development/build#静的オンライン版)にまとめました。
+[ブラウザー版 Online](/ja/guide/online) は別のリポジトリ [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online) からビルド、公開しています。このリポジトリではローカル版をビルドします。違いは[ビルドとパッケージング](/ja/development/build#静的オンライン版)で紹介します。
 
 ## 知っておくとよい約束事
 

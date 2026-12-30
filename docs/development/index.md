@@ -89,7 +89,7 @@ The desktop and local-server builds have capabilities the static online edition 
 | Backup ZIP, project import/export | Yes | Project files can be opened; no folder backup. |
 | Where work is stored | `data/` next to your images | IndexedDB in the browser |
 
-The static edition lives in a separate repository and is still in development. Its source is `https://github.com/PayayaKamo/KomaYomi-online`; this repository builds the local edition only. See [Build & packaging](/development/build#the-static-online-edition) for what is shared and what is not.
+The [Online reader](/guide/online) is built and published from [KomaYomi-online](https://github.com/PayayaKamo/KomaYomi-online). This repository builds the local edition. See [Build & packaging](/development/build#the-static-online-edition) for the differences.
 
 ## Conventions worth knowing
 

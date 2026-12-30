@@ -112,7 +112,7 @@ These items are marked <Badge type="warning" text="Planned" /> wherever they app
 - An in-app image format converter. Renaming and splitting images are part of [preprocessing](/guide/preprocess); converting between formats still has to happen outside the app.
 - Broader automated integration tests for the import / export round trip.
 
-Taking a chapter with you? [Compare editions](/guide/editions) before transferring a project. Android and iOS let you edit notes in a local copy. HarmonyOS NEXT opens packaged projects and lets you read the notes, bookmark panels and practise with the artwork.
+To take a chapter with you, [import a packaged project on Mobile](/guide/mobile#import). To work without installing an app, [open the project in Online](/guide/online). See [Compare editions](/guide/editions) for details on saving and transferring edits.
 
 <figure class="shot">
   <img src="/assets/screenshots/mobile-narrow.webp" alt="Compare reader in a narrow window with the language panes stacked vertically">
